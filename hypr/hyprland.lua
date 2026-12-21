@@ -154,6 +154,10 @@ hl.bind(mainMod .. " + CTRL + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + CTRL + right", hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + CTRL + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + CTRL + down",  hl.dsp.focus({ direction = "down" }))
+-- Même chose avec Alt, plus facile à atteindre
+for _, dir in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind(mainMod .. " + ALT + " .. dir, hl.dsp.focus({ direction = dir }))
+end
 
 -- Déplacer la fenêtre
 hl.bind(mainMod .. " + CTRL + SHIFT + left",  hl.dsp.window.move({ direction = "left" }))

@@ -26,6 +26,17 @@ def same_site(uri):
     return host == HOME_SITE or host.endswith("." + HOME_SITE)
 
 
+# Pages de connexion « Se connecter avec… » : elles s'ouvrent en pop-up et
+# doivent rester liées à l'appli pour lui renvoyer le résultat.
+LOGIN_SITES = ("accounts.google.com", "appleid.apple.com", "facebook.com",
+               "login.live.com", "login.microsoftonline.com", "twitter.com", "x.com")
+
+
+def login_popup(uri):
+    host = (urlparse(uri).hostname or "").removeprefix("www.")
+    return any(host == s or host.endswith("." + s) for s in LOGIN_SITES)
+
+
 def open_outside(uri):
     Gtk.UriLauncher.new(uri).launch(None, None, None, None)
 
@@ -33,6 +44,8 @@ def open_outside(uri):
 def on_decide(view, decision, kind):
     if kind == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION:
         uri = decision.get_navigation_action().get_request().get_uri()
+        if login_popup(uri):
+            return False                 # laisse WebKit créer la pop-up (voir on_create)
         if same_site(uri):
             view.load_uri(uri)           # reste dans la fenêtre
         else:
@@ -73,6 +86,18 @@ def activate(app):
     view.connect("decide-policy", on_decide)
     view.connect("permission-request", on_permission)
     view.connect("notify::title", lambda v, _: win.set_title(v.get_title() or NAME.capitalize()))
+
+    def on_create(parent, action):
+        # Pop-up de connexion : même session que l'appli, fermée par la page elle-même
+        popup = WebKit.WebView(related_view=parent)
+        pwin = Adw.ApplicationWindow(application=app, transient_for=win, title="Connexion",
+                                     default_width=520, default_height=720)
+        pwin.set_content(popup)
+        popup.connect("ready-to-show", lambda *_: pwin.present())
+        popup.connect("close", lambda *_: pwin.destroy())
+        popup.connect("notify::title", lambda v, _: pwin.set_title(v.get_title() or "Connexion"))
+        return popup
+    view.connect("create", on_create)
 
     win = Adw.ApplicationWindow(application=app, title=NAME.capitalize(), default_width=1100, default_height=760)
     win.set_content(view)
