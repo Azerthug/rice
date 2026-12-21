@@ -1,0 +1,28 @@
+/* Menu SUPER + W. Les couleurs viennent de theme.sh. */
+@import "~/.local/state/rice/rofi.rasi"
+
+* { font: "JetBrainsMono Nerd Font 11"; background-color: transparent; text-color: @text; }
+
+window {
+    width: 960px;
+    background-color: @base;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 14px;
+}
+mainbox { children: [ mode-switcher, inputbar, listview ]; padding: 18px; spacing: 14px; }
+
+mode-switcher { spacing: 10px; }
+button { padding: 10px; border-radius: 12px; background-color: @surface; text-color: @subtle; cursor: pointer; }
+button selected { background-color: @accent; text-color: @base; }
+
+inputbar { children: [ prompt, entry ]; padding: 10px 14px; spacing: 10px; border-radius: 12px; background-color: @surface; }
+prompt { text-color: @accent; }
+entry { placeholder: "Rechercher… (Maj + ←/→ : changer d'onglet)"; placeholder-color: @subtle; }
+
+listview { columns: 4; lines: 2; fixed-columns: true; fixed-height: true; spacing: 12px; scrollbar: false; flow: horizontal; }
+element { orientation: vertical; padding: 10px; spacing: 8px; border-radius: 12px; cursor: pointer; }
+element selected { background-color: @overlay; }
+element-icon { size: 196px; horizontal-align: 0.5; }
+element-text { horizontal-align: 0.5; text-color: inherit; }
+element normal.active, element alternate.active, element selected.active { text-color: @accent; }

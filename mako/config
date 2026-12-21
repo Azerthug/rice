@@ -1,0 +1,15 @@
+font=JetBrainsMono Nerd Font 11
+border-size=2
+border-radius=12
+padding=12
+margin=10
+width=340
+default-timeout=6000
+anchor=top-right
+layer=overlay
+
+# Couleurs du thème (écrites par theme.sh)
+include=~/.local/state/rice/mako
+
+[urgency=critical]
+default-timeout=0

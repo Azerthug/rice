@@ -1,0 +1,22 @@
+/* Pages internes de Zen (nouvel onglet, réglages, modules…). Les sites ne sont pas touchés. */
+@-moz-document url-prefix("about:"), url-prefix("chrome://") {
+    :root {
+        --zen-primary-color: var(--rice-accent) !important;
+        --zen-branding-dark: var(--rice-base) !important;
+        --zen-colors-tertiary: var(--rice-base) !important;
+        --in-content-page-background: var(--rice-base) !important;
+        --in-content-page-color: var(--rice-text) !important;
+        --in-content-box-background: var(--rice-surface) !important;
+        --in-content-box-border-color: var(--rice-overlay) !important;
+        --in-content-primary-button-background: var(--rice-accent) !important;
+        --in-content-primary-button-text-color: var(--rice-base) !important;
+        --in-content-accent-color: var(--rice-accent) !important;
+        --background-color-canvas: var(--rice-base) !important;
+        --background-color-box: var(--rice-surface) !important;
+        --color-accent-primary: var(--rice-accent) !important;
+        --newtab-background-color: var(--rice-base) !important;
+        --newtab-background-color-secondary: var(--rice-surface) !important;
+        --newtab-text-primary-color: var(--rice-text) !important;
+        --newtab-primary-action-background: var(--rice-accent) !important;
+    }
+}

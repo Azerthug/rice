@@ -1,0 +1,60 @@
+/* Couleurs du thème (écrites par theme.sh) */
+@import url("../../.local/state/rice/waybar.css");
+
+* {
+    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-size: 13px;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+}
+
+window#waybar {
+    background: transparent;
+    color: @text;
+}
+
+/* Blocs : chaque groupe de modules est une "pilule" */
+#custom-wsgrid,
+#window,
+#clock,
+#custom-osk,
+#pulseaudio,
+#backlight,
+#network,
+#bluetooth,
+#battery,
+#tray,
+#custom-power {
+    background: alpha(@surface, 0.92);
+    padding: 0 12px;
+    margin: 0;
+    border-radius: 12px;
+}
+
+#custom-wsgrid {
+    font-size: 8px;
+    padding: 0 10px;
+}
+
+#window   { color: @subtle; }
+#clock    { color: @text; font-weight: bold; }
+#pulseaudio { color: @accent; }
+#backlight  { color: @gold; }
+#network    { color: @accent2; }
+#bluetooth  { color: @accent2; }
+#bluetooth.off, #bluetooth.disabled { color: @muted; }
+#battery    { color: @accent; }
+#battery.warning  { color: @gold; }
+#battery.critical { color: @love; }
+#custom-osk { color: @subtle; padding: 0 14px; }
+#custom-power { color: @love; padding: 0 14px; }
+
+tooltip {
+    background: @base;
+    border: 1px solid @overlay;
+    border-radius: 10px;
+}
+
+/* Bureau vide : pas d'îlot sans nom de fenêtre */
+window#waybar.empty #window { background: transparent; padding: 0; }

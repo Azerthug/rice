@@ -1,0 +1,33 @@
+/* Applis GTK4 / libadwaita (Fichiers, etc.). Les couleurs viennent de scripts/theme.sh,
+   qui les ajoute à la suite de ce fichier dans ~/.local/state/rice/gtk4.css. */
+
+/* ── Fichiers (Nautilus) : fond translucide, une seule surface ── */
+window.nautilus-window {
+    background-color: alpha(var(--rice-base), 0.86);
+    backdrop-filter: blur(24px);      /* GTK demande le flou à Hyprland */
+    --view-bg-color: transparent;
+    --headerbar-bg-color: transparent;
+    --headerbar-backdrop-color: transparent;
+    --sidebar-bg-color: alpha(var(--rice-surface), 0.55);
+    --sidebar-backdrop-color: alpha(var(--rice-surface), 0.55);
+    --sidebar-border-color: transparent;
+    --headerbar-shade-color: transparent;
+}
+
+/* Barre latérale en pilules, comme Waybar */
+window.nautilus-window .navigation-sidebar row { border-radius: 12px; }
+window.nautilus-window .navigation-sidebar row:selected {
+    background: var(--rice-accent);
+    color: var(--rice-base);
+}
+
+/* Chemin et boutons arrondis */
+window.nautilus-window headerbar button,
+window.nautilus-window headerbar entry { border-radius: 12px; }
+
+/* Fichiers sélectionnés : contour doux plutôt qu'un gros aplat */
+window.nautilus-window gridview > child { border-radius: 16px; }
+window.nautilus-window gridview > child:selected {
+    background: alpha(var(--rice-accent), 0.20);
+    box-shadow: inset 0 0 0 2px alpha(var(--rice-accent), 0.75);
+}

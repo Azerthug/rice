@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Xbox (Greenlight)
+Comment=Jouer à sa Xbox à distance
+Icon=io.github.unknownskl.greenlight
+Exec=@HOME@/.config/hypr/scripts/xbox.sh
+Terminal=false
+StartupWMClass=greenlight-desktop
+Categories=Game;
+Keywords=Xbox;Greenlight;Streaming;Console;Jeu;

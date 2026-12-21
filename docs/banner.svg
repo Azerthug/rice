@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d161b"/>
+      <stop offset="1" stop-color="#271d24"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffbddb"/>
+      <stop offset=".55" stop-color="#cdb9f5"/>
+      <stop offset="1" stop-color="#a8dcec"/>
+    </linearGradient>
+    <radialGradient id="fill" cx=".38" cy=".34" r=".75">
+      <stop offset="0" stop-color="#fbeaf2" stop-opacity=".10"/>
+      <stop offset=".75" stop-color="#ffbddb" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#cdb9f5" stop-opacity=".22"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffbddb"/>
+      <stop offset=".35" stop-color="#ffd8a0"/>
+      <stop offset=".6" stop-color="#a9d8b0"/>
+      <stop offset=".8" stop-color="#a3c4f3"/>
+      <stop offset="1" stop-color="#cdb9f5"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="360" rx="28" fill="url(#bg)"/>
+
+  <!-- bulles -->
+  <g>
+    <circle cx="940" cy="170" r="118" fill="url(#fill)" stroke="url(#rim)" stroke-width="3" stroke-opacity=".9"/>
+    <path d="M880 110 a80 80 0 0 1 60 -28" fill="none" stroke="#fbeaf2" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+    <circle cx="872" cy="132" r="5" fill="#fbeaf2" opacity=".6"/>
+    <circle cx="1088" cy="84" r="40" fill="url(#fill)" stroke="url(#rim)" stroke-width="2" stroke-opacity=".8"/>
+    <path d="M1068 70 a26 26 0 0 1 18 -10" fill="none" stroke="#fbeaf2" stroke-width="3.5" stroke-linecap="round" opacity=".5"/>
+    <circle cx="1080" cy="284" r="22" fill="url(#fill)" stroke="url(#rim)" stroke-width="1.6" stroke-opacity=".7"/>
+    <circle cx="800" cy="300" r="12" fill="url(#fill)" stroke="url(#rim)" stroke-width="1.2" stroke-opacity=".6"/>
+    <animateTransform attributeName="transform" type="translate" values="0 0; 0 -6; 0 0" dur="6s" repeatCount="indefinite"/>
+  </g>
+
+  <text x="72" y="150" font-family="JetBrainsMono Nerd Font, JetBrains Mono, ui-monospace, monospace" font-size="72" font-weight="700" fill="url(#title)">bubblegum</text>
+  <text x="76" y="200" font-family="JetBrainsMono Nerd Font, JetBrains Mono, ui-monospace, monospace" font-size="26" fill="#c2a3b5">rice Hyprland · config Lua · Arch Linux</text>
+  <text x="76" y="236" font-family="JetBrainsMono Nerd Font, JetBrains Mono, ui-monospace, monospace" font-size="20" fill="#8f7485">fait pour le Framework Laptop 12, en PC comme en tablette</text>
+
+  <g font-family="JetBrainsMono Nerd Font, JetBrains Mono, ui-monospace, monospace" font-size="17">
+    <rect x="76" y="270" width="138" height="36" rx="18" fill="#3f2e39"/>
+    <text x="145" y="294" text-anchor="middle" fill="#ffbddb">hyprland</text>
+    <rect x="226" y="270" width="120" height="36" rx="18" fill="#3f2e39"/>
+    <text x="286" y="294" text-anchor="middle" fill="#cdb9f5">tablette</text>
+    <rect x="358" y="270" width="150" height="36" rx="18" fill="#3f2e39"/>
+    <text x="433" y="294" text-anchor="middle" fill="#a8dcec">fonds animés</text>
+    <rect x="520" y="270" width="130" height="36" rx="18" fill="#3f2e39"/>
+    <text x="585" y="294" text-anchor="middle" fill="#ff7a9c">♥ withings</text>
+  </g>
+</svg>

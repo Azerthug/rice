@@ -1,0 +1,82 @@
+// Le reste de la barre (affichage géré par waybar-autohide.sh)
+{
+    "name": "full",
+    "layer": "overlay",
+    "position": "top",
+    "height": 44,
+    "exclusive": false,
+    "margin-top": 6,
+    "margin-left": 10,
+    "margin-right": 10,
+    "spacing": 6,
+    "start_hidden": true,
+    "on-sigusr1": "show",
+    "on-sigusr2": "hide",
+    "reload_style_on_change": true,
+
+    "modules-center": ["clock"],
+    "modules-right": ["custom/osk", "pulseaudio", "backlight", "network", "bluetooth", "battery", "tray", "custom/power"],
+
+    "clock": {
+        "format": "{:%H:%M}",
+        "format-alt": "{:%A %d %B %Y}",
+        "tooltip-format": "<tt>{calendar}</tt>"
+    },
+
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "󰝟 muet",
+        "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
+        "on-click": "pavucontrol"
+    },
+
+    "backlight": {
+        "format": "󰃠 {percent}%",
+        "on-scroll-up": "brightnessctl set 5%+",
+        "on-scroll-down": "brightnessctl set 5%-"
+    },
+
+    "network": {
+        "format-wifi": "󰤨 {signalStrength}%",
+        "format-ethernet": "󰈀",
+        "format-disconnected": "󰤭",
+        "tooltip-format": "{essid} — {ipaddr}",
+        "on-click": "nm-connection-editor"
+    },
+
+    "bluetooth": {
+        "format": "󰂯",
+        "format-off": "󰂲",
+        "format-disabled": "󰂲",
+        "format-connected": "󰂱 {num_connections}",
+        "format-connected-battery": "󰂱 {device_battery_percentage}%",
+        "tooltip-format": "Bluetooth allumé — aucun appareil connecté",
+        "tooltip-format-off": "Bluetooth éteint (clic droit pour l'allumer)",
+        "tooltip-format-connected": "{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "tooltip-format-enumerate-connected-battery": "{device_alias} — {device_battery_percentage}%",
+        "on-click": "blueman-manager",
+        "on-click-right": "~/.config/hypr/scripts/bluetooth.sh"
+    },
+
+    "battery": {
+        "states": { "warning": 25, "critical": 12 },
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"]
+    },
+
+    "tray": { "icon-size": 16, "spacing": 8 },
+
+    "custom/osk": {
+        "format": "󰌌",
+        "tooltip-format": "Clavier virtuel",
+        "on-click": "~/.config/hypr/scripts/osk.sh"
+    },
+
+    "custom/power": {
+        "format": "󰐥",
+        "tooltip-format": "Menu d'alimentation",
+        "on-click": "~/.config/hypr/scripts/powermenu.sh"
+    }
+}

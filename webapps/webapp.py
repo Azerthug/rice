@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Ouvre un site dans sa propre fenêtre, comme une appli.
+
+    webapp.py NOM ADRESSE        ex. webapp.py duolingo https://www.duolingo.com
+
+La connexion est gardée dans ~/.local/share/rice-webapps/NOM. Les liens vers
+d'autres sites s'ouvrent dans le navigateur habituel.
+"""
+import sys
+from pathlib import Path
+from urllib.parse import urlparse
+
+import gi
+gi.require_version("Adw", "1")
+gi.require_version("Gtk", "4.0")
+gi.require_version("WebKit", "6.0")
+from gi.repository import Adw, Gio, Gtk, WebKit
+
+NAME, URL = sys.argv[1], sys.argv[2]
+HOME_SITE = urlparse(URL).hostname.removeprefix("www.")
+DATA = Path.home() / ".local/share/rice-webapps" / NAME
+
+
+def same_site(uri):
+    host = (urlparse(uri).hostname or "").removeprefix("www.")
+    return host == HOME_SITE or host.endswith("." + HOME_SITE)
+
+
+def open_outside(uri):
+    Gtk.UriLauncher.new(uri).launch(None, None, None, None)
+
+
+def on_decide(view, decision, kind):
+    if kind == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION:
+        uri = decision.get_navigation_action().get_request().get_uri()
+        if same_site(uri):
+            view.load_uri(uri)           # reste dans la fenêtre
+        else:
+            open_outside(uri)
+        decision.ignore()
+        return True
+    if kind == WebKit.PolicyDecisionType.NAVIGATION_ACTION:
+        action = decision.get_navigation_action()
+        uri = action.get_request().get_uri()
+        # Un clic vers un autre site part dans le navigateur ; les redirections
+        # (connexion Google, Apple…) restent ici pour que la connexion marche.
+        if action.is_user_gesture() and uri.startswith("http") and not same_site(uri) \
+                and action.get_navigation_type() == WebKit.NavigationType.LINK_CLICKED:
+            open_outside(uri)
+            decision.ignore()
+            return True
+    return False
+
+
+def on_permission(view, request):
+    # Micro (exercices de prononciation) : seulement pour le site lui-même
+    if isinstance(request, WebKit.UserMediaPermissionRequest) and same_site(view.get_uri() or ""):
+        request.allow()
+    else:
+        request.deny()
+    return True
+
+
+def activate(app):
+    DATA.mkdir(parents=True, exist_ok=True)
+    session = WebKit.NetworkSession.new(str(DATA / "data"), str(DATA / "cache"))
+    session.get_cookie_manager().set_persistent_storage(
+        str(DATA / "cookies.sqlite"), WebKit.CookiePersistentStorage.SQLITE)
+    view = WebKit.WebView(network_session=session)
+    settings = view.get_settings()
+    settings.set_enable_media_stream(True)
+    settings.set_enable_developer_extras(False)
+    view.connect("decide-policy", on_decide)
+    view.connect("permission-request", on_permission)
+    view.connect("notify::title", lambda v, _: win.set_title(v.get_title() or NAME.capitalize()))
+
+    win = Adw.ApplicationWindow(application=app, title=NAME.capitalize(), default_width=1100, default_height=760)
+    win.set_content(view)
+    # Ctrl+R recharge, Alt+← revient en arrière
+    keys = Gtk.ShortcutController()
+    keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>r"),
+                                       Gtk.CallbackAction.new(lambda *_: view.reload() or True)))
+    keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Alt>Left"),
+                                       Gtk.CallbackAction.new(lambda *_: view.go_back() or True)))
+    win.add_controller(keys)
+    view.load_uri(URL)
+    win.present()
+
+
+app = Adw.Application(application_id=f"rice.webapp.{NAME}", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+app.connect("activate", activate)
+app.run([sys.argv[0]])

@@ -1,0 +1,31 @@
+// Grille des espaces et nom de la fenêtre (affichage géré par waybar-autohide.sh)
+{
+    "name": "mini",
+    "layer": "overlay",
+    "exclusive": false,
+    "start_hidden": true,
+    "position": "top",
+    "height": 44,
+    "margin-top": 6,
+    "margin-left": 10,
+    "margin-right": 10,
+    "spacing": 6,
+    "on-sigusr1": "show",
+    "on-sigusr2": "hide",
+    "reload_style_on_change": true,
+
+    "modules-left": ["custom/wsgrid", "hyprland/window"],
+
+    "custom/wsgrid": {
+        "exec": "~/.config/hypr/scripts/ws-grid-status.sh",
+        "return-type": "json",
+        "format": "{}",
+        "tooltip": true
+    },
+
+    "hyprland/window": {
+        "format": "{}",
+        "max-length": 40,
+        "separate-outputs": true
+    }
+}
