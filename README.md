@@ -146,6 +146,7 @@ Les chiffres utilisent les codes de touches : sur un clavier AZERTY, pas besoin 
 | <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> | Épingler / désépingler la barre |
 | <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>G</kbd> | Passer sur GNOME |
 | Bouton d'alimentation | Un appui : menu d'alimentation · deux appuis : redémarrer · appui long : éteindre (voir plus bas) |
+| <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> | Capture d'une zone, copiée et enregistrée dans `~/Images` (Échap pour annuler) |
 | <kbd>Impr</kbd> | Capture d'une zone, copiée dans le presse-papiers |
 | <kbd>Maj</kbd> + <kbd>Impr</kbd> | Capture de l'écran entier dans `~/Images` |
 | Touches volume, luminosité, lecture | Elles marchent, même écran verrouillé |

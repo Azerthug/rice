@@ -263,6 +263,7 @@ end
 hl.bind("XF86PowerOff", function() rice_power.press() end, { locked = true })
 
 -- ── Captures d'écran ───────────────────────────
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(scripts .. "/screenshot.sh"))   -- zone : copiée et enregistrée
 hl.bind("Print",         hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd('grim ~/Images/capture-$(date +%F-%H%M%S).png'))
 
