@@ -57,7 +57,9 @@ def on_decide(view, decision, kind):
         uri = action.get_request().get_uri()
         # Un clic vers un autre site part dans le navigateur ; les redirections
         # (connexion Google, Apple…) restent ici pour que la connexion marche.
+        # Les pages de connexion restent ici aussi (« Se connecter » de YouTube mène à Google).
         if action.is_user_gesture() and uri.startswith("http") and not same_site(uri) \
+                and not login_popup(uri) \
                 and action.get_navigation_type() == WebKit.NavigationType.LINK_CLICKED:
             open_outside(uri)
             decision.ignore()
