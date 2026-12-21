@@ -108,6 +108,7 @@ Déconnecte-toi, puis choisis **Hyprland** dans GDM. Le navigateur Zen (Flatpak 
 |---|---|
 | <kbd>SUPER</kbd> + <kbd>Q</kbd> | Fermer |
 | <kbd>SUPER</kbd> + <kbd>F</kbd> / <kbd>V</kbd> | Plein écran / Flottante |
+| *(automatique)* | Une fenêtre seule dans son espace occupe tout l'écran, bord à bord ; dès la deuxième, retour aux tuiles |
 | <kbd>SUPER</kbd> + <kbd>J</kbd> / <kbd>P</kbd> | Inverser la découpe / Pseudo-tiling |
 | <kbd>SUPER</kbd> + <kbd>Alt</kbd> + flèches | Changer de fenêtre dans l'espace |
 | <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + flèches | Changer de fenêtre (avec <kbd>Maj</kbd> : la déplacer) |

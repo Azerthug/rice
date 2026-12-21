@@ -310,6 +310,21 @@ hl.window_rule({
 
 -- Capot : géré par logind (suspend par défaut) + hypridle (verrouille avant la veille).
 
+-- ── Fenêtre seule = bord à bord ────────────────
+-- Seule dans son espace, une fenêtre occupe tout l'écran (ni marges, ni bordure,
+-- ni coins arrondis). Dès qu'une deuxième arrive, retour aux tuiles normales.
+-- SUPER + F reste le vrai plein écran. En mode tablette, les marges latérales
+-- servent aux gestes : la règle ne s'applique qu'en mode PC.
+if not tablet then
+    hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
+    hl.window_rule({
+        name = "seule-bord-a-bord",
+        match = { float = false, workspace = "w[tv1]" },
+        border_size = 0,
+        rounding = 0,
+    })
+end
+
 -- ── Mode tablette ──────────────────────────────
 -- En dernier, pour passer par-dessus les réglages du mode PC.
 if tablet then dofile(os.getenv("HOME") .. "/.config/hypr/tablet/tablet.lua") end
