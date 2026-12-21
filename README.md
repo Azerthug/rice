@@ -306,6 +306,12 @@ Un site dans sa propre fenêtre, avec son icône dans le lanceur. La connexion e
 ~/dotfiles/webapps/add.sh --remove duolingo      # l'enlever
 ```
 
+**Bloqueur de pubs** (`webapps/adblock.py`), actif dans toutes ces applis :
+- les serveurs de pub et de pistage de la [liste de Peter Lowe](https://pgl.yoyo.org/adservers/) sont bloqués. La liste est téléchargée sur le PC et rafraîchie chaque semaine ;
+- sur YouTube, dont les pubs viennent de ses propres serveurs, `youtube.css` masque les encarts et `youtube.js` saute les pubs vidéo, son coupé le temps de la pub. YouTube change souvent son site : si des pubs reviennent, ces deux fichiers sont à mettre à jour.
+
+Pour lancer une appli sans bloqueur : `RICE_NO_ADBLOCK=1 ~/dotfiles/webapps/webapp.py NOM ADRESSE`.
+
 Dans la fenêtre : <kbd>Ctrl</kbd> + <kbd>R</kbd> recharge, <kbd>Alt</kbd> + <kbd>←</kbd> revient en arrière. Le micro est autorisé pour le site lui-même (exercices de prononciation).
 
 ---

@@ -4,8 +4,10 @@
     webapp.py NOM ADRESSE        ex. webapp.py duolingo https://www.duolingo.com
 
 La connexion est gardée dans ~/.local/share/rice-webapps/NOM. Les liens vers
-d'autres sites s'ouvrent dans le navigateur habituel.
+d'autres sites s'ouvrent dans le navigateur habituel. Les pubs sont bloquées
+(voir adblock.py) ; pour une appli sans bloqueur : RICE_NO_ADBLOCK=1 webapp.py …
 """
+import os
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -15,6 +17,8 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 gi.require_version("WebKit", "6.0")
 from gi.repository import Adw, Gio, Gtk, WebKit
+
+import adblock
 
 NAME, URL = sys.argv[1], sys.argv[2]
 HOME_SITE = urlparse(URL).hostname.removeprefix("www.")
@@ -110,8 +114,11 @@ def activate(app):
     keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Alt>Left"),
                                        Gtk.CallbackAction.new(lambda *_: view.go_back() or True)))
     win.add_controller(keys)
-    view.load_uri(URL)
     win.present()
+    if os.environ.get("RICE_NO_ADBLOCK"):
+        view.load_uri(URL)
+    else:
+        adblock.setup(view, then=lambda: view.load_uri(URL))
 
 
 app = Adw.Application(application_id=f"rice.webapp.{NAME}", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
