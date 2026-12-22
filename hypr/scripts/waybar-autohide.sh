@@ -98,7 +98,7 @@ while true; do
 
     if [ -e "$PIN" ]; then
         full=1
-    elif [ "$y" -le "$EDGE" ] || { [ $full = 1 ] && [ "$y" -le "$ZONE" ]; } || pidof -q fuzzel; then
+    elif [ "$y" -le "$EDGE" ] || { [ $full = 1 ] && [ "$y" -le "$ZONE" ]; } || pidof -q fuzzel rofi; then
         full=1; hide_at=$(( now + GRACE_MS ))
     elif [ "$now" -ge "$hide_at" ]; then
         full=0

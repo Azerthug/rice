@@ -1,0 +1,32 @@
+/* Lanceur SUPER + Espace. Couleurs : theme.sh ; icônes recolorées : hypr/scripts/app-icons.py. */
+@import "~/.local/state/rice/rofi.rasi"
+
+configuration {
+    show-icons: true;
+    icon-theme: "Rice-apps";
+    drun-display-format: "{name}";
+    display-drun: "❯";
+}
+
+* { font: "JetBrainsMono Nerd Font 12"; background-color: transparent; text-color: @text; }
+
+window {
+    width: 420px;
+    background-color: @base;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 14px;
+}
+mainbox { children: [ inputbar, listview ]; padding: 14px; spacing: 10px; }
+
+inputbar { children: [ prompt, entry ]; padding: 6px 8px; spacing: 10px; }
+prompt { text-color: @accent; }
+entry { placeholder: ""; cursor-color: @accent; }
+
+listview { lines: 10; columns: 1; fixed-height: true; spacing: 2px; scrollbar: false; }
+/* le texte d'abord, l'icône ensuite : elle se retrouve tout à droite */
+element { children: [ element-text, element-icon ]; padding: 5px 10px; spacing: 10px; border-radius: 10px; cursor: pointer; }
+element selected { background-color: @overlay; }
+element-text { expand: true; vertical-align: 0.5; text-color: inherit; }
+element-icon { size: 24px; }
+element normal.active, element alternate.active, element selected.active { text-color: @accent; }

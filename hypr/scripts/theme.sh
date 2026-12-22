@@ -134,6 +134,7 @@ cat > "$STATE/rofi.rasi" <<EOF
     text: #$text;
     accent: #$accent;
 }
+element-text { highlight: bold #$accent2; }
 EOF
 
 # Config GTK réservée à Squeekboard (voir osk.sh), pour ne pas toucher aux autres applis
@@ -227,6 +228,8 @@ echo "$want" > "$STATE/theme"
 
 # ── Application en direct ────────────────────────
 # (eval plutôt que reload, pour ne pas annuler la rotation de l'écran)
+"$DOTS/hypr/scripts/app-icons.py" >/dev/null   # icônes du lanceur recolorées
+
 # Waybar recharge son style tout seul ; fuzzel, rofi et hyprlock lisent les couleurs au lancement.
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl eval "hl.config({ general = { col = {

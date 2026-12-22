@@ -4,7 +4,7 @@
 -- ───────────────────────────────────────────────
 
 local terminal = "kitty"
-local menu     = "fuzzel"
+local menu     = "rofi -show drun -theme ~/.config/rofi/launcher.rasi"
 local files    = "nautilus"
 local browser  = "flatpak run app.zen_browser.zen"
 local scripts  = "~/.config/hypr/scripts"

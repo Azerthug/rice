@@ -39,7 +39,7 @@
 |---|---|
 | Gestionnaire de fenêtres | [Hyprland](https://hyprland.org) (config en **Lua**) |
 | Barre | Waybar (deux barres : `mini` et `full`) |
-| Lanceur · menus | fuzzel · rofi |
+| Lanceur · menus | rofi · fuzzel |
 | Terminal | kitty |
 | Notifications | mako |
 | Verrouillage · veille | hyprlock · hypridle |
@@ -95,7 +95,7 @@ Déconnecte-toi, puis choisis **Hyprland** dans GDM. Le navigateur Zen (Flatpak 
 | Raccourci | Action |
 |---|---|
 | <kbd>SUPER</kbd> + <kbd>Entrée</kbd> | Terminal |
-| <kbd>SUPER</kbd> + <kbd>Espace</kbd> | Lanceur |
+| <kbd>SUPER</kbd> + <kbd>Espace</kbd> | Lanceur (rofi : icônes aux couleurs du thème, à droite) |
 | <kbd>SUPER</kbd> + <kbd>E</kbd> / <kbd>B</kbd> | Fichiers / Navigateur |
 | <kbd>SUPER</kbd> + <kbd>S</kbd> | LocalSend : envoyer des fichiers au téléphone ou à un autre PC |
 | <kbd>SUPER</kbd> + <kbd>W</kbd> | Fonds d'écran et thèmes |
@@ -214,6 +214,8 @@ Pour ajouter un fond, il suffit de déposer le fichier dans le bon dossier.
 ### L'explorateur de fichiers
 
 Fichiers (Nautilus) suit le thème : fond translucide et flouté, barre latérale en pilules, dossiers à la couleur du moment. Le style se règle dans `gtk/style.css` ; relance ensuite `theme.sh apply`. Une fenêtre déjà ouverte garde ses anciennes couleurs jusqu'à sa réouverture.
+
+Le lanceur (<kbd>SUPER</kbd> + <kbd>Espace</kbd>, `rofi/launcher.rasi`) affiche chaque appli avec son icône **tout à droite**, recolorée aux couleurs du thème : `hypr/scripts/app-icons.py` passe les icônes habituelles en dégradé (sombre → couleur *overlay*, clair → accent) et les range dans un thème d'icônes à part, `Rice-apps`, que seul le lanceur utilise. `theme.sh` le relance à chaque changement de couleurs. Après l'installation d'une nouvelle appli, lance `~/dotfiles/hypr/scripts/app-icons.py` pour qu'elle ait aussi son icône recolorée (sinon elle garde l'originale). Pour des icônes plus contrastées, change `overlay` en `surface` dans ce script.
 
 Les couleurs s'appliquent aussi aux autres applis GNOME récentes, y compris dans la session GNOME. Pour revenir au style d'origine, supprime le lien `~/.config/gtk-4.0/gtk.css`, puis `gsettings reset org.gnome.desktop.interface icon-theme`.
 
