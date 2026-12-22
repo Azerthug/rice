@@ -148,7 +148,7 @@ Les chiffres utilisent les codes de touches : sur un clavier AZERTY, pas besoin 
 | <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> | Épingler / désépingler la barre |
 | <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>G</kbd> | Passer sur GNOME |
 | Bouton d'alimentation | Un appui : menu d'alimentation · deux appuis : redémarrer · appui long : éteindre (voir plus bas) |
-| <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> | Menu de capture : photo ou vidéo d'une zone, de la fenêtre ou de l'écran. Photos copiées et rangées dans `~/Images`, vidéos dans `~/Videos` (il faut `wf-recorder`). Pendant une vidéo, le même raccourci l'arrête |
+| <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> | Capture : on sélectionne une zone tout de suite. Une fine barre au bord gauche de l'écran se déplie au survol (ou au doigt) : photo ou vidéo, zone, fenêtre (on clique dessus) ou écran entier. Photos copiées et rangées dans `~/Images`, vidéos dans `~/Videos` (il faut `wf-recorder`). Pendant une vidéo, le même raccourci l'arrête. Échap annule |
 | <kbd>Impr</kbd> | Capture d'une zone, copiée dans le presse-papiers |
 | <kbd>Maj</kbd> + <kbd>Impr</kbd> | Capture de l'écran entier dans `~/Images` |
 | Touches volume, luminosité, lecture | Elles marchent, même écran verrouillé |
@@ -375,6 +375,7 @@ dotfiles/
 │   ├── hypridle.conf       veille
 │   ├── scripts/            barre, thème, fonds, tablette, Bluetooth…
 │   ├── quick/              panneau rapide de la barre : son, luminosité, Wi-Fi, Bluetooth
+│   ├── capture/            outil de capture : zone tout de suite, panneau caché à gauche (photo/vidéo)
 │   ├── tablet/             mode tablette : interface, gestes, clavier
 │   ├── transition/         la bulle entre deux fonds (C + OpenGL)
 │   ├── expo/               vue d'ensemble des espaces (module hyprexpo)
