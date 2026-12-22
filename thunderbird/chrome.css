@@ -3,16 +3,19 @@
    ça suit les mises à jour bien plus longtemps. */
 
 :root, :host {
-    /* fonds, du plus profond au plus en relief */
-    --layout-background-0: var(--rice-base) !important;
-    --layout-background-1: var(--rice-surface) !important;
-    --layout-background-2: var(--rice-surface) !important;
+    /* fonds, du plus profond au plus en relief : translucides, le fond d'écran
+       passe derrière (flouté par Hyprland) comme dans kitty */
+    --rice-glass: color-mix(in srgb, var(--rice-base) 80%, transparent);
+    --rice-glass-raised: color-mix(in srgb, var(--rice-surface) 55%, transparent);
+    --layout-background-0: var(--rice-glass) !important;
+    --layout-background-1: var(--rice-glass-raised) !important;
+    --layout-background-2: var(--rice-glass-raised) !important;
     --layout-background-3: var(--rice-overlay) !important;
     --layout-background-4: var(--rice-overlay) !important;
-    --color-surface-base: var(--rice-base) !important;
-    --color-surface-deep: var(--rice-base) !important;
-    --color-surface-lower: var(--rice-base) !important;
-    --color-surface-subtle: var(--rice-surface) !important;
+    --color-surface-base: var(--rice-glass) !important;
+    --color-surface-deep: var(--rice-glass) !important;
+    --color-surface-lower: var(--rice-glass) !important;
+    --color-surface-subtle: var(--rice-glass-raised) !important;
     --color-surface-raised: var(--rice-surface) !important;
     --color-surface-border: var(--rice-overlay) !important;
     --color-surface-border-intense: var(--rice-muted) !important;
@@ -93,4 +96,17 @@
 /* menus arrondis */
 menupopup, panel {
     --panel-border-radius: 12px !important;
+}
+
+/* La fenêtre et ses panneaux intégrés (dossiers, liste, aperçu) sont transparents :
+   seules les couleurs ci-dessus les teintent. Ne touche que l'interface (userChrome),
+   jamais le contenu des mails. */
+:root, #messengerWindow, html, body, browser, #tabpanelcontainer, tabpanels, .contentTabInstance,
+#messagePane, #messageBrowser, #multiMessageBrowser, #accountCentralBrowser,
+#threadPane {
+    background-color: transparent !important;
+}
+/* les dossiers gardent un voile, pour que leurs noms restent lisibles devant le fond */
+#folderPane {
+    background-color: var(--rice-glass) !important;
 }

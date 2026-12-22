@@ -24,5 +24,9 @@ user="$profile/chrome/userChrome.css"
 # Ajoute l'import en tête, sans toucher au reste d'un fichier déjà présent
 grep -qs "rice-chrome.css" "$user" || { new='@import url("rice-chrome.css");'; [ -f "$user" ] && new+=$'\n'"$(cat "$user")"; printf '%s\n' "$new" > "$user"; }
 
-pref='user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
-grep -qsF "$pref" "$profile/user.js" || echo "$pref" >> "$profile/user.js"
+# Réglages : lire userChrome.css, fenêtres transparentes, pas de page d'accueil (appel aux dons)
+for pref in 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);' \
+            'user_pref("widget.transparent-windows", true);' \
+            'user_pref("mailnews.start_page.enabled", false);'; do
+    grep -qsF "$pref" "$profile/user.js" || echo "$pref" >> "$profile/user.js"
+done
