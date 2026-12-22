@@ -76,6 +76,7 @@ flatpak install flathub org.localsend.localsend_app   # partage de fichiers (SUP
 bash ~/dotfiles/hypr/wallpapers/build.sh # les six fonds créés par code
 bash ~/dotfiles/hypr/goldfish/build.sh   # GOLDFISH
 bash ~/dotfiles/hypr/skipped/build.sh    # SKIPPED A BEAT
+bash ~/dotfiles/hypr/axolotl/build.sh    # AXOLOTLS
 bash ~/dotfiles/hypr/expo/build.sh       # vue d'ensemble (SUPER deux fois)
 ```
 
@@ -256,6 +257,16 @@ Six images générées par `hypr/wallpapers/make.py` : `meduses`, `dunes`, `lune
 bash ~/dotfiles/hypr/wallpapers/build.sh
 ```
 
+### AXOLOTLS 🦎
+
+Un banc d'axolotls en ASCII qui nagent dans le noir, en boucle parfaite de 40 secondes : création du rice, dans la même ambiance que GOLDFISH, mais sans une ligne de son code. Chaque axolotl est dessiné par `hypr/axolotl/render.py` : une colonne vertébrale qui ondule, une tête ronde avec son œil et son sourire, des branchies rouges en plumeau qui se balancent, des pattes repliées et une queue bordée de nageoire. Leur peau est écrite avec les lettres du mot « axolotl ».
+
+```bash
+bash ~/dotfiles/hypr/axolotl/build.sh      # 2 à 5 minutes ; crée axolotls.mp4 et axolotls.png
+```
+
+Pour changer leurs couleurs, leur taille ou leur nombre : la liste `SCHOOL` à la fin de `render.py` (une ligne par axolotl), et les teintes dans `SKINS`.
+
 ### Les œuvres de JIN2
 
 **GOLDFISH** et **SKIPPED A BEAT** sont des ASCII arts animés de **JIN2** ([@jin_22ee](https://instagram.com/jin_22ee)). Tout le mérite lui revient.
@@ -371,6 +382,7 @@ dotfiles/
 │   ├── xbox/               Greenlight : jouer à sa Xbox à distance
 │   ├── heart/              lecture du pouls chez Withings
 │   ├── wallpapers/         les six fonds créés par code
+│   ├── axolotl/            le fond animé AXOLOTLS
 │   ├── goldfish/           rendu local de GOLDFISH
 │   └── skipped/            rendu local de SKIPPED A BEAT
 ├── waybar/                 les deux barres et leur style
