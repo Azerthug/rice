@@ -148,7 +148,7 @@ Les chiffres utilisent les codes de touches : sur un clavier AZERTY, pas besoin 
 | <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> | Épingler / désépingler la barre |
 | <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>G</kbd> | Passer sur GNOME |
 | Bouton d'alimentation | Un appui : menu d'alimentation · deux appuis : redémarrer · appui long : éteindre (voir plus bas) |
-| <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> | Capture d'une zone, copiée et enregistrée dans `~/Images` (Échap pour annuler) |
+| <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> | Menu de capture : photo ou vidéo d'une zone, de la fenêtre ou de l'écran. Photos copiées et rangées dans `~/Images`, vidéos dans `~/Videos` (il faut `wf-recorder`). Pendant une vidéo, le même raccourci l'arrête |
 | <kbd>Impr</kbd> | Capture d'une zone, copiée dans le presse-papiers |
 | <kbd>Maj</kbd> + <kbd>Impr</kbd> | Capture de l'écran entier dans `~/Images` |
 | Touches volume, luminosité, lecture | Elles marchent, même écran verrouillé |
@@ -259,13 +259,13 @@ bash ~/dotfiles/hypr/wallpapers/build.sh
 
 ### AXOLOTLS 🦎
 
-Un banc d'axolotls en ASCII qui nagent **en 3D** dans le noir, en boucle parfaite de 40 secondes : création du rice, dans la même ambiance que GOLDFISH, mais sans une ligne de son code. `hypr/axolotl/render.py` modélise chaque axolotl en volume (tête large et plate, yeux brillants, sourire, branchies en plumeau, pattes, nageoires, sillons sur les flancs, taches de rousseur) et le filme avec une caméra en perspective : ils viennent vers toi, s'éloignent dans le brouillard, se penchent dans les virages et nagent par à-coups. De temps en temps, l'un d'eux ouvre une petite bouche ronde pour gober, et quelques bulles s'échappent. Leur peau est écrite avec les lettres du mot « axolotl ».
+Un banc d'axolotls en ASCII qui nagent **en 3D** dans le noir, en boucle parfaite de 40 secondes : création du rice, dans la même ambiance que GOLDFISH, mais sans une ligne de son code. `hypr/axolotl/render.py` modélise chaque axolotl en volume (tête large et plate, yeux brillants, sourire, branchies en plumeau, pattes, nageoires, sillons sur les flancs, taches de rousseur) et le filme avec une caméra en perspective : ils viennent vers toi, s'éloignent dans le brouillard, se penchent dans les virages et nagent par à-coups. Leur peau est écrite avec les lettres du mot « axolotl ».
 
 ```bash
 bash ~/dotfiles/hypr/axolotl/build.sh      # 2 à 5 minutes ; crée axolotls.mp4 et axolotls.png
 ```
 
-Pour changer leurs couleurs, leur taille, leur trajet ou leur nombre : la liste `SCHOOL` à la fin de `render.py` (une ligne par axolotl : couleur, taille, centre et rayons de son trajet en ellipse, nombre de tours par boucle, instants des gobées), et les teintes dans `SKINS`. Plus `z` est petit, plus il passe près de la caméra.
+Pour changer leurs couleurs, leur taille, leur trajet ou leur nombre : la liste `SCHOOL` à la fin de `render.py` (une ligne par axolotl : couleur, taille, centre et rayons de son trajet en ellipse, nombre de tours par boucle), et les teintes dans `SKINS`. Plus `z` est petit, plus il passe près de la caméra.
 
 ### Les œuvres de JIN2
 

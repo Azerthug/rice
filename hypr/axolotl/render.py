@@ -9,8 +9,8 @@ usage : render.py SORTIE.mp4 SORTIE.png
 Principe :
 - chaque axolotl est un vrai modèle 3D : une colonne vertébrale qui ondule de gauche à
   droite, une section elliptique tout du long (tête large et plate, corps, queue en lame),
-  des nageoires, quatre pattes, deux yeux, une bouche qui sourit et qui s'ouvre parfois
-  pour gober, et trois branchies en plumeau de chaque côté ;
+  des nageoires, quatre pattes, deux yeux, une bouche qui sourit, et trois branchies
+  en plumeau de chaque côté ;
 - on le couvre de points, on les place dans l'espace (trajets en boucle, vers la caméra
   et loin d'elle), puis une caméra en perspective les projette sur l'écran ;
 - l'écran est une grille de 213 x 80 cases de 9 x 15 pixels ; dans chaque case, le point
@@ -144,18 +144,13 @@ def lip(s):
     return -(0.36 - 0.14 * np.clip(s / 0.1, 0, 1.3) ** 2)
 
 
-def wrap(dt):
-    """écart de temps ramené dans [-LOOP/2, LOOP/2]"""
-    return (dt + LOOP / 2) % LOOP - LOOP / 2
-
-
 class Axolotl:
     """un nageur sur un trajet fermé (ellipse penchée), parcouru `laps` fois par boucle"""
 
-    def __init__(self, skin, size, center, radii, laps, phase, tilt, gulps, seed):
+    def __init__(self, skin, size, center, radii, laps, phase, tilt, seed):
         self.skin, self.size, self.seed = SKINS[skin], size, seed
         self.c, self.r = np.array(center, float), np.array(radii, float)
-        self.laps, self.phase, self.tilt, self.gulps = laps, phase, tilt, gulps
+        self.laps, self.phase, self.tilt = laps, phase, tilt
 
     def angle(self, t):
         """avancée sur le trajet : par à-coups (poussée, puis glisse), 3 fois par tour"""
@@ -194,14 +189,11 @@ class Axolotl:
         u, left = u * np.cos(roll) + left * np.sin(roll), left * np.cos(roll) - u * np.sin(roll)
         return p, np.stack([f, u, left], 1), turn
 
-    def mouth(self, t):
-        """ouverture de la bouche (0 … 1) : quelques gobées par boucle"""
-        return max([np.exp(-(wrap(t - g) / 0.32) ** 2) for g in self.gulps] + [0.0])
 
 
 # ── Les morceaux du modèle : chacun ajoute des points prêts à dessiner ──
-# rôle : 0 surface éclairée, 1 trait, 2 intérieur de bouche, 3 sourire, 4 nageoire,
-#        5 œil, 7 plume de branchie, 8 tige de branchie, 9 bord de la bouche
+# rôle : 0 surface éclairée, 1 trait, 3 sourire, 4 nageoire,
+#        5 œil, 7 plume de branchie, 8 tige de branchie
 class Batch:
     def __init__(self):
         self.parts = []
@@ -239,7 +231,7 @@ def spine_frame(C):
     return -T, U, Z                            # T vers la tête
 
 
-def body(b, ax, t, turn, gape, ns, na):
+def body(b, ax, t, turn, ns, na):
     sk = ax.skin
     s = np.linspace(0, 1, ns) ** 1.15          # plus de points vers la tête
     C = spine(ax, t, turn, s)
@@ -255,9 +247,6 @@ def body(b, ax, t, turn, gape, ns, na):
     Nn = U[k] * (sin / np.maximum(hy, 1e-4))[..., None] + Z[k] * (cos / np.maximum(hz, 1e-4))[..., None]
     Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
     Nn = Nn + T[k] * np.clip(dr, -3, 3)[..., None] * 0.9
-    # gobée : le menton s'abaisse à peine (la bouche ronde est dessinée plus bas)
-    jaw = (S < 0.06) & (sin < lip(S))
-    P = P - U[k] * np.where(jaw, gape * 0.012 * np.clip(1 - S / 0.06, 0, 1), 0)[..., None]
     S, A, sin, cos = S.ravel(), A.ravel(), sin.ravel(), cos.ravel()
     # texture : lettres collées à la peau, sillons costaux sur les flancs, taches de rousseur
     patch = np.floor(S * 150).astype(np.int64) * 92821 + np.floor((A + np.pi) / TAU * 44).astype(np.int64) * 68917
@@ -270,29 +259,16 @@ def body(b, ax, t, turn, gape, ns, na):
     tone -= np.where((h < 30) & (sin > 0.2) & (S < 0.6), 0.3, 0)       # taches de rousseur
     tone += np.where(sin < -0.4, 0.08, 0)                               # ventre plus clair
     b.add(P, Nn, LETTERS[ci], np.stack([tone] * 3, -1), 0)
-    # la bouche ronde : un petit « O » qui s'ouvre au bout du museau, sous le sourire
-    if gape > 0.06:
-        R = 0.034 * gape ** 0.8                # rayon : grandit puis se referme avec la gobée
-        k0 = int(np.searchsorted(s, 0.012))
-        center = C[k0] + U[k0] * ry(0.012) * lip(0.012) * 1.6 + T[k0] * 0.012
-        rr, th = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, TAU, 40, endpoint=False), indexing="ij")
-        disc = center + (U[k0] * (np.sin(th) * rr * R * 0.9)[..., None]
-                         + Z[k0] * (np.cos(th) * rr * R)[..., None])
-        inner = rr < 0.75
-        b.add(disc[inner], T[k0], IDX["@"], np.array([26, 3, 10], np.float32), 2, False)       # le fond, noir
-        # le bord : un trait qui fait le tour (sa lettre suit sa pente à l'écran)
-        ring = np.linspace(0, TAU, 72, endpoint=False)
-        edge_pts = center + U[k0] * (np.sin(ring) * R * 0.9)[:, None] + Z[k0] * (np.cos(ring) * R)[:, None]
-        tangent = U[k0] * np.cos(ring)[:, None] * 0.9 - Z[k0] * np.sin(ring)[:, None]
-        b.add(edge_pts, tangent, IDX["o"], np.clip(sk[3] * 0.85, 0, 255), 9, False)
     # le sourire : une ligne sur la lèvre, d'un coin à l'autre en passant par le museau
-    ph = np.linspace(-1, 1, max(30, na // 2))
-    ms = 0.004 + 0.105 * ph ** 2 * (1 - 0.35 * gape)
+    u = np.linspace(-1, 1, 600)
+    ph = np.sign(u) * np.abs(u) ** 0.5        # points espacés régulièrement le long de la ligne
+    ms = 0.004 + 0.105 * ph ** 2
     kk = np.clip(np.searchsorted(s, ms), 0, ns - 1)
     sa = lip(ms)
     ca = np.sign(ph) * np.sqrt(1 - sa ** 2)
-    line_pts = C[kk] + U[kk] * (ry(ms) * sa * 1.05)[:, None] + Z[kk] * (rz(ms) * ca * 1.05)[:, None]
-    smile = sk[0] * 0.75 * (1 - 0.4 * gape)
+    line_pts = (C[kk] + U[kk] * (ry(ms) * sa * 1.05)[:, None] + Z[kk] * (rz(ms) * ca * 1.05)[:, None]
+                + T[kk] * (0.012 * np.clip(1 - ms / 0.1, 0, 1))[:, None])    # un peu en avant au museau
+    smile = sk[0] * 0.75
     b.add(line_pts, np.gradient(line_pts, axis=0), IDX["_"], smile, 3, False)     # direction : pour la lettre
     return C, T, U, Z, s
 
@@ -384,7 +360,7 @@ def limbs(b, ax, t, C, T, U, Z, s, detail):
                 line(b, [foot, foot + d3 * 0.03], max(3, int(10 * detail)), shade(sk, np.array(0.85)), 1)
     # ── branchies : trois tiges de chaque côté, en plumeau, qui ondulent ──
     sway = TAU * (13 * t / LOOP + ax.seed)
-    flare = 0.35 * ax.mouth(t) + 0.15 * (1.6 - ax.speed(t))    # branchies déployées : gobée, glisse
+    flare = 0.15 * (1.6 - ax.speed(t))        # branchies plus déployées quand il glisse
     for side in (1, -1):
         for m_, (up, d_up, d_out, length) in enumerate(((0.75, 0.8, 0.45, 0.145), (0.35, 0.25, 0.8, 0.14),
                                                          (-0.05, -0.3, 0.72, 0.125))):
@@ -419,9 +395,8 @@ def model(ax, t):
     px = F * ax.size / dist                    # longueur apparente à l'écran (pixels)
     detail = float(np.clip(px / 900, 0.25, 1.6))
     ns, na = int(np.clip(px / 2.6, 50, 700)), int(np.clip(px / 3.6, 24, 320))
-    gape = ax.mouth(t)
     b = Batch()
-    C, T, U, Z, s = body(b, ax, t, turn, gape, ns, na)
+    C, T, U, Z, s = body(b, ax, t, turn, ns, na)
     fins(b, ax, C, T, U, s, ns)
     limbs(b, ax, t, C, T, U, Z, s, detail)
     P, Nn, ch, col, kind, edge = b.arrays()
@@ -477,32 +452,17 @@ def decor(t):
     P.append(np.c_[BUB[:, 0] + 0.15 * np.sin(TAU * (6 * t / LOOP + BUB[:, 2])), -6 + 12 * v, bz])
     ch.append(np.where(bz < 5, IDX["O"], np.where(bz < 9, IDX["o"], IDX["°"])))
     col.append(fog(np.tile(rgb("#b4dcff"), (len(BUB), 1)), bz))
-    # après chaque gobée, quelques bulles s'échappent de la bouche
-    for ax in SCHOOL:
-        for g in ax.gulps:
-            age = (t - g - 0.3) % LOOP
-            if age > 9:
-                continue
-            pos, R, _ = ax.frame(g + 0.3)
-            mouth = pos + R @ np.array([0.42, -0.03, 0]) * ax.size
-            for j in range(4):
-                a = age - j * 0.25
-                if a >= 0:
-                    p = mouth + np.array([0.05 * np.sin(4 * a + j), 0.3 * a + 0.05 * a * a, 0.04 * np.cos(3 * a + j)])
-                    P.append(p[None])
-                    ch.append(np.array([IDX["O" if p[2] < 5 else "o"]]))
-                    col.append(fog(rgb("#d4ecff")[None], p[2:3]))
     return np.concatenate(P), np.concatenate(ch), np.concatenate(col)
 
 
-SCHOOL = [   # couleur, taille, centre du trajet (x, y, z), rayons (x, y, z), tours, départ, penché, gobées, graine
-    Axolotl("lilas", 1.95, (-1.5, 2.6, 12.5), (6.0, 0.4, 2.0), 2, 0.15, 0.4, (7.0, 27.0), 0.11),
-    Axolotl("rose", 1.95, (1.5, -2.8, 12.0), (6.0, 0.4, 2.0), 1, 0.6, 2.0, (17.0,), 0.71),
-    Axolotl("lilas", 2.25, (-1.0, 1.3, 7.5), (4.4, 0.3, 2.0), 1, 0.1, 0.2, (21.0,), 0.83),
-    Axolotl("peche", 2.5, (0.6, -1.25, 4.4), (3.0, 0.2, 1.3), 1, 0.85, 1.3, (15.0, 33.0), 0.47),
-    Axolotl("rose", 2.6, (-0.2, 0.55, 3.4), (2.7, 0.2, 1.15), 1, 0.33, 0.9, (4.5, 24.0), 0.27),
-    # celui-ci passe devant pendant que le grand rose est hors champ (vers 16 s), et gobe à ce moment-là
-    Axolotl("or", 2.3, (0.3, -0.4, 6.0), (3.4, 0.2, 1.6), 1, 0.1, 2.6, (16.0,), 0.59),
+SCHOOL = [   # couleur, taille, centre du trajet (x, y, z), rayons (x, y, z), tours, départ, penché, graine
+    Axolotl("lilas", 1.95, (-1.5, 2.6, 12.5), (6.0, 0.4, 2.0), 2, 0.15, 0.4, 0.11),
+    Axolotl("rose", 1.95, (1.5, -2.8, 12.0), (6.0, 0.4, 2.0), 1, 0.6, 2.0, 0.71),
+    Axolotl("lilas", 2.25, (-1.0, 1.3, 7.5), (4.4, 0.3, 2.0), 1, 0.1, 0.2, 0.83),
+    Axolotl("peche", 2.5, (0.6, -1.25, 4.4), (3.0, 0.2, 1.3), 1, 0.85, 1.3, 0.47),
+    Axolotl("rose", 2.6, (-0.2, 0.55, 3.4), (2.7, 0.2, 1.15), 1, 0.33, 0.9, 0.27),
+    # celui-ci passe devant pendant que le grand rose est hors champ (vers 16 s)
+    Axolotl("or", 2.3, (0.3, -0.4, 6.0), (3.4, 0.2, 1.6), 1, 0.1, 2.6, 0.59),
 ]
 
 
@@ -526,13 +486,13 @@ def cells(t):
         Pw, Nw, ch, col, kind, edge = Pw[keep], Nw[keep], ch[keep], col[keep], kind[keep], edge[keep]
         chars, out = light(ax, Pw, Nw, ch, col, kind)
         x, y, z = screen(Pw)
-        for k_, fn in ((1, line_char), (8, line_char), (9, line_char), (7, frond_char), (3, smile_char)):   # traits : la lettre suit la pente
+        for k_, fn in ((1, line_char), (8, line_char), (7, frond_char), (3, smile_char)):   # traits : la lettre suit la pente
             m = kind == k_
             if m.any():
                 ex, ey, _ = screen(Pw[m] + Nw[m] * 0.05)
                 chars[m] = fn(np.degrees(np.arctan2(-(ey - y[m]) * CW / CH, ex - x[m])))
         out = fog(out, z)
-        bias = np.select([kind == 3, kind == 5, kind == 2, kind == 9], [0.014, 0.004, 0.035, 0.04], 0.0) * ax.size
+        bias = np.select([kind == 3, kind == 5], [0.03, 0.004], 0.0) * ax.size
         nproj = Nw - (Nw * Pw).sum(1, keepdims=True) * Pw / (Pw * Pw).sum(1, keepdims=True)
         acc.append((x, y, z - bias, chars, out, np.full(len(x), o), nproj[:, 0], nproj[:, 1], edge))
     x, y, z, ch, col, obj, nx, ny, edge = [np.concatenate(a) for a in zip(*acc)]
