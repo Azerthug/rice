@@ -225,7 +225,7 @@ Ces couleurs passent devant celles choisies dans Zen pour chaque espace. Pour le
 
 ### Les mails (Thunderbird)
 
-L'interface de Thunderbird (barre latérale, dossiers, liste des messages, boutons, sélection) prend les couleurs du thème, **à son prochain lancement**. Les panneaux sont **translucides** (le fond d'écran passe derrière, flouté, comme dans kitty) et la page d'accueil (appel aux dons) est remplacée par un fond uni. Le contenu des mails reste opaque et garde sa propre mise en page. Le style est dans `thunderbird/chrome.css` : il remplace les variables de couleur de Thunderbird plutôt que chaque élément, pour mieux suivre ses mises à jour. Pour le retirer : même méthode que pour Zen, avec `thunderbird/apply.sh`.
+L'interface de Thunderbird (barre latérale, dossiers, liste des messages, boutons, sélection) prend les couleurs du thème, **à son prochain lancement**. Les panneaux sont **translucides** (le fond d'écran passe derrière, flouté, comme dans kitty) et la page d'accueil (appel aux dons) est remplacée par un fond uni. La fenêtre de rédaction suit aussi le thème, zone d'écriture comprise (`thunderbird/content.css` ne vise que cette zone : ce style n'est jamais envoyé avec le mail). Les mails reçus restent opaques et gardent leur propre mise en page. Le style est dans `thunderbird/chrome.css` : il remplace les variables de couleur de Thunderbird plutôt que chaque élément, pour mieux suivre ses mises à jour. Pour le retirer : même méthode que pour Zen, avec `thunderbird/apply.sh`.
 
 ### La transition en bulle
 

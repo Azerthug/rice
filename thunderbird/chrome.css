@@ -120,3 +120,31 @@ menupopup, panel {
 #folderPane {
     background-color: var(--rice-glass) !important;
 }
+
+/* ── Fenêtre de rédaction ───────────────────────── */
+#msgcomposeWindow, #compose-toolbox, #composeContentBox, #headers-box, #FormatToolbar,
+#messageArea, #contactsBrowser {
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+#msgcomposeWindow {
+    background-color: var(--rice-glass) !important;
+}
+/* champs À / Objet : un voile un peu plus clair, l'accent quand on écrit dedans */
+.address-container, #msgSubject {
+    background-color: var(--rice-glass-raised) !important;
+    border-color: var(--rice-overlay) !important;
+    color: var(--rice-text) !important;
+}
+.address-container:focus-within, #msgSubject:focus {
+    border-color: var(--rice-accent) !important;
+}
+.address-pill {
+    background-color: var(--rice-overlay) !important;
+    color: var(--rice-text) !important;
+}
+.address-pill[selected] {
+    background-color: var(--rice-accent) !important;
+    color: var(--rice-base) !important;
+}

@@ -1,0 +1,17 @@
+/* Zone d'écriture des mails, et seulement elle (about:blank?compose).
+   Ce style ne change que l'affichage chez toi : il n'est jamais envoyé avec le mail. */
+@-moz-document url-prefix("about:blank?compose") {
+    html, body {
+        background-color: var(--rice-surface) !important;
+        color: var(--rice-text) !important;
+        caret-color: var(--rice-accent);
+    }
+    a { color: var(--rice-accent) !important; }
+    ::selection { background-color: var(--rice-accent); color: var(--rice-base); }
+    /* citations quand tu réponds */
+    blockquote[type="cite"] {
+        border-color: var(--rice-accent) !important;
+        color: var(--rice-subtle) !important;
+    }
+    .moz-signature { color: var(--rice-muted) !important; }
+}
