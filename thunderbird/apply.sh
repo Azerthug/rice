@@ -26,9 +26,11 @@ for part in chrome content; do
     grep -qs "rice-$part.css" "$user" || { new="@import url(\"rice-$part.css\");"; [ -f "$user" ] && new+=$'\n'"$(cat "$user")"; printf '%s\n' "$new" > "$user"; }
 done
 
-# Réglages : lire userChrome.css, fenêtres transparentes, pas de page d'accueil (appel aux dons)
+# Réglages : lire userChrome.css, fenêtres transparentes, pas de page d'accueil (appel aux dons),
+# mails translucides (voir content.css)
 for pref in 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);' \
             'user_pref("widget.transparent-windows", true);' \
-            'user_pref("mailnews.start_page.enabled", false);'; do
+            'user_pref("mailnews.start_page.enabled", false);' \
+            'user_pref("browser.tabs.allow_transparent_browser", true);'; do
     grep -qsF "$pref" "$profile/user.js" || echo "$pref" >> "$profile/user.js"
 done
