@@ -6,6 +6,7 @@
 La connexion est gardée dans ~/.local/share/rice-webapps/NOM. Les liens vers
 d'autres sites s'ouvrent dans le navigateur habituel. Les pubs sont bloquées
 (voir adblock.py) ; pour une appli sans bloqueur : RICE_NO_ADBLOCK=1 webapp.py …
+Si un site refuse le navigateur (Outlook…) : RICE_WEBAPP_UA=safari webapp.py …
 """
 import os
 import sys
@@ -89,6 +90,12 @@ def activate(app):
     settings = view.get_settings()
     settings.set_enable_media_stream(True)
     settings.set_enable_developer_extras(False)
+    # WebKit sous Linux se présente comme « Safari sous Linux », que certains sites
+    # ne connaissent pas (Outlook passe alors à une version supprimée). Safari sur
+    # Mac utilise le même moteur : se présenter ainsi ne change rien d'autre.
+    if os.environ.get("RICE_WEBAPP_UA") == "safari":
+        settings.set_user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+                                "(KHTML, like Gecko) Version/18.5 Safari/605.1.15")
     view.connect("decide-policy", on_decide)
     view.connect("permission-request", on_permission)
     view.connect("notify::title", lambda v, _: win.set_title(v.get_title() or NAME.capitalize()))
