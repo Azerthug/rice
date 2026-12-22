@@ -15,3 +15,22 @@
     }
     .moz-signature { color: var(--rice-muted) !important; }
 }
+
+/* Mails reçus, quand le mode sombre des mails (la lune dans l'en-tête) est actif :
+   Thunderbird peint alors le fond avec ses variables grises ; on les remplace par
+   le thème. Lune coupée : les mails gardent leurs couleurs d'origine. */
+@-moz-document url-prefix("imap:"), url-prefix("mailbox:"), url-prefix("imap-message:"),
+               url-prefix("mailbox-message:"), url-prefix("news:"), regexp(".*application/x-message-display.*") {
+    :root {
+        --color-gray-90: var(--rice-surface) !important;
+        --color-text-base-dark: var(--rice-text) !important;
+    }
+    /* sans !important : les liens colorés par le mail lui-même gardent leur couleur */
+    a:link { color: var(--rice-accent); }
+    a:visited { color: var(--rice-subtle); }
+    blockquote[type="cite"] { border-color: var(--rice-accent); }
+    /* liens repérés par Thunderbird dans les mails en texte simple */
+    .moz-txt-link-freetext, .moz-txt-link-abbreviated, .moz-txt-link-rfc2396E {
+        color: var(--rice-accent) !important;
+    }
+}
