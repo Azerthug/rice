@@ -225,7 +225,16 @@ Ces couleurs passent devant celles choisies dans Zen pour chaque espace. Pour le
 
 ### Les mails (Thunderbird)
 
-L'interface de Thunderbird (barre latérale, dossiers, liste des messages, boutons, sélection) prend les couleurs du thème, **à son prochain lancement**. Les panneaux sont **translucides** (le fond d'écran passe derrière, flouté, comme dans kitty) et la page d'accueil (appel aux dons) est remplacée par un fond uni. La fenêtre de rédaction suit aussi le thème, zone d'écriture comprise (`thunderbird/content.css` ne vise que cette zone : ce style n'est jamais envoyé avec le mail). Quand le mode sombre des mails est actif (la lune dans l'en-tête du message), les mails reçus prennent le fond du thème (opaque : Thunderbird ne permet pas de les rendre translucides). Lune coupée, ils retrouvent leurs couleurs d'origine sur une page blanche. Le style est dans `thunderbird/chrome.css` : il remplace les variables de couleur de Thunderbird plutôt que chaque élément, pour mieux suivre ses mises à jour. Pour le retirer : même méthode que pour Zen, avec `thunderbird/apply.sh`.
+L'interface de Thunderbird (barre latérale, dossiers, liste des messages, boutons, sélection) prend les couleurs du thème, **à son prochain lancement**. Les panneaux sont **translucides** (le fond d'écran passe derrière, flouté, comme dans kitty) et la page d'accueil (appel aux dons) est remplacée par un fond uni. La fenêtre de rédaction suit aussi le thème, zone d'écriture comprise (`thunderbird/content.css` ne vise que cette zone : ce style n'est jamais envoyé avec le mail). Quand le mode sombre des mails est actif (la lune dans l'en-tête du message), les mails reçus sont translucides, sur un voile du thème. Lune coupée, ils retrouvent leurs couleurs d'origine sur une page blanche. Le style est dans `thunderbird/chrome.css` : il remplace les variables de couleur de Thunderbird plutôt que chaque élément, pour mieux suivre ses mises à jour. Pour le retirer : même méthode que pour Zen, avec `thunderbird/apply.sh`.
+
+**Mails translucides : une étape avec sudo.** Le cadre qui affiche les mails peint un fond opaque, qu'aucun style ne peut retirer. Un petit script lu par Thunderbird au démarrage (`thunderbird/autoconfig/mozilla.cfg`) lui pose l'attribut qui le rend transparent. Il s'installe dans le dossier du programme :
+
+```bash
+sudo install -m 644 ~/dotfiles/thunderbird/autoconfig/autoconfig.js /usr/lib/thunderbird/defaults/pref/autoconfig.js
+sudo install -m 644 ~/dotfiles/thunderbird/autoconfig/mozilla.cfg /usr/lib/thunderbird/mozilla.cfg
+```
+
+Ce sont des copies (pas des liens) : seul root peut les modifier, puisque ce script tourne avec tous les droits dans Thunderbird. Les mises à jour de Thunderbird ne les effacent pas. Après une modification du script dans le repo, relance ces deux commandes. Pour tout retirer : `sudo rm /usr/lib/thunderbird/mozilla.cfg /usr/lib/thunderbird/defaults/pref/autoconfig.js`.
 
 ### La transition en bulle
 
