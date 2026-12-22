@@ -173,7 +173,7 @@ class Panel:
             button("󰊓", "Plein écran", self.then(lambda: dispatch(
                 'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })')), "Plein écran"),
             button("󰹑", "Capture d'écran", self.then(self.capture), "Capture"),
-            button("󰂯", "Bluetooth", self.then(lambda: run("blueman-manager")), "Bluetooth"),
+            button("󰂯", "Bluetooth", self.then(lambda: run(Path.home() / ".config/hypr/quick/quick.py", "bluetooth")), "Bluetooth"),
             button("󰸉", "Fonds d'écran et thèmes", self.then(lambda: script("wallpaper-menu.sh")), "Fonds"),
             button("󰌾", "Verrouiller", self.then(lambda: script("lock.sh")), "Verrouiller"),
             button("󰌢", "Revenir au mode PC", self.then(lambda: script("tablet.sh", "off")), "Mode PC"),

@@ -48,6 +48,7 @@
 | Fichiers | Nautilus, aux couleurs du thème |
 | Clavier virtuel | squeekboard |
 | Bluetooth | bluez · blueman |
+| Panneau rapide | python-gobject · gtk3 · gtk-layer-shell (déjà requis par le mode tablette) |
 
 ---
 
@@ -167,7 +168,16 @@ Cachée par défaut, elle ne prend **aucune place** à l'écran.
 - **Toucher le bord haut** avec la souris, ou ouvrir le lanceur, montre la barre entière. Elle reste tant que la souris est dessus.
 - <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> la garde affichée.
 
-Pour le **Bluetooth**, clique sur la pilule 󰂯 pour gérer les appareils, ou fais un clic droit pour l'allumer ou l'éteindre. Le survol liste les appareils connectés, et la batterie s'affiche quand l'appareil la donne.
+**Panneau rapide** (`hypr/quick/quick.py`) : un clic sur le son, la luminosité, le Wi-Fi ou le Bluetooth ouvre un panneau aux couleurs du thème, sur le bon onglet. Recliquer, cliquer à côté ou <kbd>Échap</kbd> le ferme.
+
+| Onglet | Ce qu'il fait |
+|---|---|
+| 󰕾 Son | Volume et micro (clic sur l'icône : couper), choix de la sortie et de l'entrée (haut-parleurs, casque…) |
+| 󰃠 Luminosité | Curseur (jamais sous 3 %, pour ne pas avoir un écran noir) ; la molette sur l'icône marche toujours |
+| 󰤨 Wi-Fi | Allumer/couper, réseaux autour (bande 2,4 ou 5 GHz), connexion en un clic ; le mot de passe est demandé dans le panneau |
+| 󰂯 Bluetooth | Allumer/couper, connecter ou déconnecter, batterie, recherche et appairage de nouveaux appareils |
+
+« Réglages complets », en bas du panneau, ouvre l'appli classique. Au clic droit sur l'icône : pavucontrol (son), nm-connection-editor (Wi-Fi), allumer/éteindre (Bluetooth) ; clic molette sur le Bluetooth : blueman.
 
 ---
 
@@ -336,6 +346,7 @@ dotfiles/
 │   ├── hyprlock.conf       écran de verrouillage
 │   ├── hypridle.conf       veille
 │   ├── scripts/            barre, thème, fonds, tablette, Bluetooth…
+│   ├── quick/              panneau rapide de la barre : son, luminosité, Wi-Fi, Bluetooth
 │   ├── tablet/             mode tablette : interface, gestes, clavier
 │   ├── transition/         la bulle entre deux fonds (C + OpenGL)
 │   ├── expo/               vue d'ensemble des espaces (module hyprexpo)
