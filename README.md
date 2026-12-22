@@ -350,6 +350,7 @@ dotfiles/
 ├── zen/                    style du navigateur Zen
 ├── gtk/                    style de l'explorateur de fichiers
 ├── kitty/ fuzzel/ mako/ rofi/
+│   └── kitty/rice.bash     # fonctions du terminal (cmatrix sans rectangle), chargées par ~/.bashrc
 └── docs/                   images de ce README
 ```
 

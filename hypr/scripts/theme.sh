@@ -67,6 +67,8 @@ mv "$STATE/waybar.css.tmp" "$STATE/waybar.css"
 cat > "$STATE/kitty.conf" <<EOF
 foreground #$text
 background #$base
+# les cases peintes exactement de la couleur du fond restent transparentes (voir kitty/rice.bash)
+transparent_background_colors #$base@0.92
 selection_foreground #$text
 selection_background #$overlay
 cursor #$accent

@@ -46,6 +46,10 @@ echo "→ Script de bascule de session accessible depuis GNOME aussi"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$SRC/hypr/scripts/switch-session.sh" "$HOME/.local/bin/switch-session"
 
+echo "→ Fonctions de terminal du rice dans ~/.bashrc"
+grep -qs 'kitty/rice.bash' "$HOME/.bashrc" || \
+    echo "[ -f \"$SRC/kitty/rice.bash\" ] && . \"$SRC/kitty/rice.bash\"   # fonctions du rice" >> "$HOME/.bashrc"
+
 echo "→ Dossiers des fonds d'écran et thème de départ"
 mkdir -p "$HOME/Pictures/Wallpapers/static" "$HOME/Pictures/Wallpapers/animated"
 # Applis GTK3 (blueman, pavucontrol…) en sombre, comme le reste
