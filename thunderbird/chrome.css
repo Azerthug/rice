@@ -19,6 +19,11 @@
     --color-surface-raised: var(--rice-surface) !important;
     --color-surface-border: var(--rice-overlay) !important;
     --color-surface-border-intense: var(--rice-muted) !important;
+    --toolbox-background-color: var(--rice-glass) !important;
+    --toolbox-background-color-inactive: var(--rice-glass) !important;
+    --toolbox-text-color: var(--rice-text) !important;
+    --tabs-toolbar-background-color: transparent !important;
+    --tabs-toolbar-box-shadow: none !important;
     --panel-background: var(--rice-surface) !important;
     --dialog-box-background-color: var(--rice-surface) !important;
     --dialog-box-border-color: var(--rice-overlay) !important;
@@ -105,6 +110,11 @@ menupopup, panel {
 #messagePane, #messageBrowser, #multiMessageBrowser, #accountCentralBrowser,
 #threadPane {
     background-color: transparent !important;
+}
+/* barre du haut : Thunderbird y met la couleur de barre de titre de GTK (grise) */
+#navigation-toolbox, #navigation-toolbox:-moz-window-inactive, #titlebar, #toolbar-menubar, #tabs-toolbar {
+    background-color: var(--rice-glass) !important;
+    color: var(--rice-text) !important;
 }
 /* les dossiers gardent un voile, pour que leurs noms restent lisibles devant le fond */
 #folderPane {
