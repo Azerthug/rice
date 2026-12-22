@@ -221,6 +221,7 @@ EOF
 fi
 
 "$DOTS/zen/apply.sh"      # navigateur : couleurs visibles à son prochain lancement
+"$DOTS/thunderbird/apply.sh"      # mails : couleurs visibles à son prochain lancement
 
 echo "$want" > "$STATE/theme"
 

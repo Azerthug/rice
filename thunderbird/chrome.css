@@ -1,0 +1,96 @@
+/* Thunderbird aux couleurs du thème. Les --rice-* sont ajoutées par apply.sh.
+   On remplace les variables de couleur de Thunderbird, pas ses éléments un par un :
+   ça suit les mises à jour bien plus longtemps. */
+
+:root, :host {
+    /* fonds, du plus profond au plus en relief */
+    --layout-background-0: var(--rice-base) !important;
+    --layout-background-1: var(--rice-surface) !important;
+    --layout-background-2: var(--rice-surface) !important;
+    --layout-background-3: var(--rice-overlay) !important;
+    --layout-background-4: var(--rice-overlay) !important;
+    --color-surface-base: var(--rice-base) !important;
+    --color-surface-deep: var(--rice-base) !important;
+    --color-surface-lower: var(--rice-base) !important;
+    --color-surface-subtle: var(--rice-surface) !important;
+    --color-surface-raised: var(--rice-surface) !important;
+    --color-surface-border: var(--rice-overlay) !important;
+    --color-surface-border-intense: var(--rice-muted) !important;
+    --panel-background: var(--rice-surface) !important;
+    --dialog-box-background-color: var(--rice-surface) !important;
+    --dialog-box-border-color: var(--rice-overlay) !important;
+    --message-bar-background-color: var(--rice-surface) !important;
+    --hub-input-bg-color: var(--rice-base) !important;
+
+    /* textes */
+    --layout-color-0: var(--rice-text) !important;
+    --layout-color-1: var(--rice-text) !important;
+    --layout-color-2: var(--rice-subtle) !important;
+    --layout-color-3: var(--rice-muted) !important;
+    --color-text-base: var(--rice-text) !important;
+    --color-text-secondary: var(--rice-subtle) !important;
+    --color-text-muted: var(--rice-muted) !important;
+    --color-text-disabled: var(--rice-muted) !important;
+    --color-text-brand: var(--rice-accent) !important;
+    --color-text-highlight: var(--rice-accent) !important;
+    --color-text-base-inverted: var(--rice-base) !important;
+    --dialog-box-text-color: var(--rice-text) !important;
+    --title-text: var(--rice-text) !important;
+    --icon-fill: var(--rice-subtle) !important;
+
+    /* bordures */
+    --layout-border-0: var(--rice-overlay) !important;
+    --layout-border-1: var(--rice-overlay) !important;
+    --layout-border-2: var(--rice-muted) !important;
+    --color-neutral-200: var(--rice-overlay) !important;
+    --container-border: var(--rice-overlay) !important;
+    --content-border: var(--rice-overlay) !important;
+
+    /* couleur d'accent : sélection, boutons principaux, liens, focus */
+    --color-primary-default: var(--rice-accent) !important;
+    --color-primary-hover: color-mix(in srgb, var(--rice-accent) 85%, var(--rice-text)) !important;
+    --color-primary-pressed: color-mix(in srgb, var(--rice-accent) 80%, var(--rice-base)) !important;
+    --color-primary-soft: color-mix(in srgb, var(--rice-accent) 22%, var(--rice-base)) !important;
+    --color-accent-primary: var(--rice-accent) !important;
+    --color-accent-primary-hover: color-mix(in srgb, var(--rice-accent) 85%, var(--rice-text)) !important;
+    --color-accent-primary-active: color-mix(in srgb, var(--rice-accent) 80%, var(--rice-base)) !important;
+    --color-blue-40: var(--rice-accent) !important;
+    --color-blue-50: var(--rice-accent) !important;
+    --color-blue-60: var(--rice-accent) !important;
+    --color-blue-70: var(--rice-accent) !important;
+    --focus-outline-color: var(--rice-accent) !important;
+    --selected-item-color: var(--rice-accent) !important;
+    --selected-item-text-color: var(--rice-base) !important;
+    --button-primary-background-color: var(--rice-accent) !important;
+    --button-primary-border-color: var(--rice-accent) !important;
+    --button-primary-text-color: var(--rice-base) !important;
+    --button-primary-hover-background-color: color-mix(in srgb, var(--rice-accent) 85%, var(--rice-text)) !important;
+    --button-primary-active-background-color: color-mix(in srgb, var(--rice-accent) 80%, var(--rice-base)) !important;
+    --folderpane-unread-new-count-background: var(--rice-accent) !important;
+    --folderpane-total-count-background: var(--rice-overlay) !important;
+    --folderpane-total-count-text: var(--rice-text) !important;
+
+    /* boutons ordinaires, survol et sélection dans les listes */
+    --button-background-color: var(--rice-surface) !important;
+    --button-background-color-hover: var(--rice-overlay) !important;
+    --button-background-color-active: var(--rice-overlay) !important;
+    --toolbarbutton-background-color-hover: var(--rice-overlay) !important;
+    --toolbarbutton-background-color-active: color-mix(in srgb, var(--rice-accent) 30%, var(--rice-surface)) !important;
+    --toolbarbutton-hover-bordercolor: transparent !important;
+    --toolbarbutton-active-bordercolor: transparent !important;
+    --treeitem-background-hover: var(--rice-overlay) !important;
+    --treeitem-background-selected: color-mix(in srgb, var(--rice-accent) 30%, var(--rice-surface)) !important;
+    --active-background-color: color-mix(in srgb, var(--rice-accent) 30%, var(--rice-surface)) !important;
+    --active-color: var(--rice-text) !important;
+
+    /* couleurs d'état */
+    --color-critical-default: var(--rice-love) !important;
+    --color-text-critical: var(--rice-love) !important;
+    --color-warning-default: var(--rice-gold) !important;
+    --color-text-warning: var(--rice-gold) !important;
+}
+
+/* menus arrondis */
+menupopup, panel {
+    --panel-border-radius: 12px !important;
+}

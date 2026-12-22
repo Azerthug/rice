@@ -223,6 +223,10 @@ L'interface et les pages internes de Zen (réglages, nouvel onglet) prennent aus
 
 Ces couleurs passent devant celles choisies dans Zen pour chaque espace. Pour les retirer, enlève la ligne `zen/apply.sh` de `hypr/scripts/theme.sh`, puis supprime les fichiers `rice-*.css` du dossier `chrome` de ton profil.
 
+### Les mails (Thunderbird)
+
+L'interface de Thunderbird (barre latérale, dossiers, liste des messages, boutons, sélection) prend les couleurs du thème, **à son prochain lancement**. Le contenu des mails garde sa propre mise en page. Le style est dans `thunderbird/chrome.css` : il remplace les variables de couleur de Thunderbird plutôt que chaque élément, pour mieux suivre ses mises à jour. Pour le retirer : même méthode que pour Zen, avec `thunderbird/apply.sh`.
+
 ### La transition en bulle
 
 Quand tu changes de fond, le nouveau s'ouvre comme une **bulle de savon** à partir du curseur. Son reflet prend les couleurs du thème. Le programme (`hypr/transition/bulle.c`) se compile tout seul la première fois.
@@ -360,6 +364,7 @@ dotfiles/
 │   └── skipped/            rendu local de SKIPPED A BEAT
 ├── waybar/                 les deux barres et leur style
 ├── webapps/                sites en applis (Duolingo…)
+├── thunderbird/            style de Thunderbird (mails)
 ├── zen/                    style du navigateur Zen
 ├── gtk/                    style de l'explorateur de fichiers
 ├── kitty/ fuzzel/ mako/ rofi/
