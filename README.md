@@ -259,13 +259,13 @@ bash ~/dotfiles/hypr/wallpapers/build.sh
 
 ### AXOLOTLS 🦎
 
-Un banc d'axolotls en ASCII qui nagent dans le noir, en boucle parfaite de 40 secondes : création du rice, dans la même ambiance que GOLDFISH, mais sans une ligne de son code. Chaque axolotl est dessiné par `hypr/axolotl/render.py` : une colonne vertébrale qui ondule, une tête ronde avec son œil et son sourire, des branchies rouges en plumeau qui se balancent, des pattes repliées et une queue bordée de nageoire. Leur peau est écrite avec les lettres du mot « axolotl ».
+Un banc d'axolotls en ASCII qui nagent **en 3D** dans le noir, en boucle parfaite de 40 secondes : création du rice, dans la même ambiance que GOLDFISH, mais sans une ligne de son code. `hypr/axolotl/render.py` modélise chaque axolotl en volume (tête large et plate, yeux brillants, sourire, branchies en plumeau, pattes, nageoires, sillons sur les flancs, taches de rousseur) et le filme avec une caméra en perspective : ils viennent vers toi, s'éloignent dans le brouillard, se penchent dans les virages et nagent par à-coups. De temps en temps, l'un d'eux ouvre grand la bouche pour gober, et quelques bulles s'échappent. Leur peau est écrite avec les lettres du mot « axolotl ».
 
 ```bash
 bash ~/dotfiles/hypr/axolotl/build.sh      # 2 à 5 minutes ; crée axolotls.mp4 et axolotls.png
 ```
 
-Pour changer leurs couleurs, leur taille ou leur nombre : la liste `SCHOOL` à la fin de `render.py` (une ligne par axolotl), et les teintes dans `SKINS`.
+Pour changer leurs couleurs, leur taille, leur trajet ou leur nombre : la liste `SCHOOL` à la fin de `render.py` (une ligne par axolotl : couleur, taille, centre et rayons de son trajet en ellipse, nombre de tours par boucle, instants des gobées), et les teintes dans `SKINS`. Plus `z` est petit, plus il passe près de la caméra.
 
 ### Les œuvres de JIN2
 

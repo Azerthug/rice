@@ -1,19 +1,22 @@
-"""AXOLOTL : fond d'écran animé en ASCII, des axolotls qui nagent dans le noir.
+"""AXOLOTLS : fond d'écran animé en ASCII, des axolotls qui nagent en 3D dans le noir.
 
 Création originale du rice (aucun code repris d'ailleurs). Rendu 1920x1200, en boucle
-parfaite : l'image à t et à t + LOOP est exactement la même.
+parfaite : l'image à t et à t + LOOP est la même (aux arrondis près).
 
 usage : render.py SORTIE.mp4 SORTIE.png
-        render.py --test DOSSIER          (quelques images fixes, pour régler)
+        render.py --test DOSSIER [instants…]   (quelques images fixes, pour régler)
 
 Principe :
-- chaque axolotl est un modèle 2D « épais » : une colonne vertébrale qui ondule, un
-  rayon le long de cette colonne (tête large, corps, queue fine), des nageoires, des
-  pattes, et ses trois paires de branchies en plumeau ;
-- l'écran est une grille de 213 x 80 cases de 9 x 15 pixels ; pour chaque case on
-  regarde ce qu'il y a dessous (corps, nageoire, branchie…), on en déduit une lettre
-  et une couleur ; l'ombrage imite un volume éclairé d'en haut ;
-- les lettres du corps écrivent « axolotl » et suivent l'animal quand il bouge ;
+- chaque axolotl est un vrai modèle 3D : une colonne vertébrale qui ondule de gauche à
+  droite, une section elliptique tout du long (tête large et plate, corps, queue en lame),
+  des nageoires, quatre pattes, deux yeux, une bouche qui sourit et qui s'ouvre parfois
+  pour gober, et trois branchies en plumeau de chaque côté ;
+- on le couvre de points, on les place dans l'espace (trajets en boucle, vers la caméra
+  et loin d'elle), puis une caméra en perspective les projette sur l'écran ;
+- l'écran est une grille de 213 x 80 cases de 9 x 15 pixels ; dans chaque case, le point
+  le plus proche gagne (tampon de profondeur) et donne sa lettre et sa couleur ;
+- la lumière vient d'en haut ; le lointain s'assombrit dans un brouillard bleuté ;
+- la peau est écrite avec les lettres du mot « axolotl », collées à l'animal ;
 - une lueur (flou ajouté à l'image) donne l'effet néon.
 """
 import os
@@ -34,13 +37,15 @@ CW, CH = 9, 15                                # taille d'une case (pixels)
 COLS, ROWS = W // CW, H // CH                 # 213 x 80
 FPS = 30
 LOOP = 40.0                                   # durée de la boucle (secondes)
-STILL = 3.2                                   # instant de l'image fixe (le grand au centre)
+STILL = 25.0                                  # instant de l'image fixe (deux grands au premier plan)
+F = 1500.0                                    # focale de la caméra (pixels)
 TAU = 2 * np.pi
 
 # ── Lettres ──────────────────────────────────────────────────────────
 NAME = "axolotl"
 CHARS = " .:-=+*'`,_~^|/\\()<>{}o0O°·•●@#%&" + "".join(sorted(set(NAME)))
 IDX = {c: i for i, c in enumerate(CHARS)}
+LETTERS = np.array([IDX[c] for c in NAME])
 
 
 def atlas():
@@ -57,405 +62,531 @@ def atlas():
 GLYPHS = atlas()
 
 
+def line_char(ang):
+    """lettre pour un trait d'angle ang (degrés, 0 = horizontal)"""
+    ang = np.asarray(ang) % 180
+    return np.select([(ang < 22) | (ang > 158), ang < 68, ang < 112], [IDX["-"], IDX["/"], IDX["|"]], IDX["\\"])
+
+
+def smile_char(ang):
+    """sourire : « _ » au milieu, coins relevés en / et \\"""
+    ang = np.asarray(ang) % 180
+    return np.select([(ang < 18) | (ang > 162), ang < 90], [IDX["_"], IDX["/"]], IDX["\\"])
+
+
+def frond_char(ang):
+    """plumes des branchies : traits doux"""
+    ang = np.asarray(ang) % 180
+    return np.select([(ang < 25) | (ang > 155), (ang >= 55) & (ang <= 125), ang > 90],
+                     [IDX["~"], IDX["'"], IDX["`"]], IDX[","])
+
+
 # ── Couleurs ─────────────────────────────────────────────────────────
 def rgb(h):
     return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
 
 
-SKINS = {   # sombre, moyen, clair, branchies, branchies (pointes), nageoire
-    "rose":  [rgb(c) for c in ("#a03a62", "#ffa3c0", "#fff0f4", "#ff1f5f", "#ff5a8e", "#e0608e")],
-    "peche": [rgb(c) for c in ("#a0502c", "#ffbb8a", "#fff6e8", "#ff3b3b", "#ff7a5c", "#e8875a")],
-    "lilas": [rgb(c) for c in ("#5a3a90", "#c4aeff", "#f4efff", "#ff3f9f", "#ff7ac0", "#9f7fe9")],
+SKINS = {   # sombre, moyen, clair, branchies, plumes, nageoire
+    "rose":  [rgb(c) for c in ("#7a2148", "#ff97b8", "#fff2f6", "#ff1f5f", "#ff6a98", "#e0608e")],
+    "peche": [rgb(c) for c in ("#7a3418", "#ffae7a", "#fff6e8", "#ff3b3b", "#ff8a66", "#e8875a")],
+    "lilas": [rgb(c) for c in ("#3f2770", "#bba2ff", "#f4efff", "#ff3f9f", "#ff86c8", "#9f7fe9")],
 }
+FOG = rgb("#0c1428")                          # le lointain tire vers ce bleu nuit
+LIGHT = np.array([-0.35, 0.85, -0.4]) / np.linalg.norm([-0.35, 0.85, -0.4])
 
 
 def shade(skin, b):
-    """couleur du corps pour une luminosité b (0 sombre … 1 reflet)"""
+    """couleur pour une luminosité b (0 sombre … 1 reflet)"""
     dark, mid, light = skin[:3]
     b = np.clip(b, 0, 1)[..., None]
-    lo = dark + (mid - dark) * np.clip(b / 0.62, 0, 1)
-    return np.where(b < 0.62, lo, mid + (light - mid) * np.clip((b - 0.62) / 0.38, 0, 1))
+    lo = dark + (mid - dark) * np.clip(b / 0.6, 0, 1)
+    return np.where(b < 0.6, lo, mid + (light - mid) * np.clip((b - 0.6) / 0.4, 0, 1))
 
 
-# ── Le modèle d'un axolotl ───────────────────────────────────────────
-# Repère local : longueur du corps = 1, tête vers +x, y vers le haut.
-NS = 180
-S = np.linspace(0, 1, NS)                     # 0 : museau, 1 : bout de la queue
+def fog(col, z):
+    """brouillard : plus c'est loin, plus c'est sombre et bleuté"""
+    k = np.clip((24.0 - z) / 19.0, 0.3, 1.0)[..., None]
+    return col * k ** 1.2 + FOG * (1 - k) * 0.8
 
 
-def radius_up(s):
-    """demi-hauteur du corps au-dessus de la colonne"""
-    head = 0.108 * np.sqrt(np.clip(1 - ((0.1 - s) / 0.1) ** 2, 0, 1))
-    body = np.interp(s, [0.1, 0.15, 0.185, 0.21, 0.27, 0.42, 0.52, 0.72, 0.9, 1.0],
-                     [0.108, 0.104, 0.08, 0.074, 0.082, 0.078, 0.064, 0.04, 0.016, 0.0])
-    return np.where(s < 0.1, head, body)
+# ── Forme d'un axolotl (repère local, longueur 1) ────────────────────
+# x vers la tête, y vers le haut, z vers sa gauche. s : 0 au museau, 1 au bout de la queue.
+def snout(s, r):
+    return r * np.sqrt(np.clip(1 - ((0.1 - s) / 0.1) ** 2, 0, 1))
 
 
-def radius_down(s):
-    """sous la colonne : ventre un peu plus rond"""
-    return radius_up(s) * np.interp(s, [0, 0.12, 0.3, 0.5, 1], [0.92, 1.0, 1.12, 1.0, 1.0])
+KS = [0.1, 0.15, 0.19, 0.23, 0.3, 0.45, 0.55, 0.75, 0.9, 1.0]
+
+
+def ry(s):
+    """demi-hauteur : tête plate, corps rond, queue qui s'affine"""
+    return np.where(s < 0.1, snout(s, 0.082),
+                    np.interp(s, KS, [0.082, 0.08, 0.066, 0.068, 0.076, 0.07, 0.06, 0.038, 0.015, 0.0]))
+
+
+def rz(s):
+    """demi-largeur : tête très large, queue aplatie en lame"""
+    return np.where(s < 0.1, snout(s, 0.122),
+                    np.interp(s, KS, [0.122, 0.116, 0.068, 0.07, 0.078, 0.064, 0.04, 0.02, 0.008, 0.0]))
 
 
 def fin_up(s):
-    """nageoire dorsale : naît au milieu du dos, haute sur la queue"""
-    return 0.052 * np.sin(np.pi * np.clip((s - 0.3) / 0.71, 0, 1)) ** 0.7
+    return 0.06 * np.sin(np.pi * np.clip((s - 0.3) / 0.71, 0, 1)) ** 0.7
 
 
 def fin_down(s):
-    return 0.04 * np.sin(np.pi * np.clip((s - 0.56) / 0.45, 0, 1)) ** 0.7
+    return 0.045 * np.sin(np.pi * np.clip((s - 0.55) / 0.46, 0, 1)) ** 0.7
 
 
-R_UP, R_DN, F_UP, F_DN = radius_up(S), radius_down(S), fin_up(S), fin_down(S)
+def lip(s):
+    """hauteur de la lèvre (en fraction de la demi-hauteur) : remonte vers les coins"""
+    return -(0.36 - 0.14 * np.clip(s / 0.1, 0, 1.3) ** 2)
+
+
+def wrap(dt):
+    """écart de temps ramené dans [-LOOP/2, LOOP/2]"""
+    return (dt + LOOP / 2) % LOOP - LOOP / 2
 
 
 class Axolotl:
-    """un nageur : taille, couleur, trajet ; tout est périodique sur LOOP"""
+    """un nageur sur un trajet fermé (ellipse penchée), parcouru `laps` fois par boucle"""
 
-    def __init__(self, length, y, direction, laps, phase, depth, skin, bob, seed):
-        self.L, self.y0, self.dir, self.laps = length, y, direction, laps
-        self.phase, self.depth, self.skin, self.bob, self.seed = phase, depth, SKINS[skin], bob, seed
-        self.span = W + 2.6 * length          # trajet : entre et sort entièrement hors champ
+    def __init__(self, skin, size, center, radii, laps, phase, tilt, gulps, seed):
+        self.skin, self.size, self.seed = SKINS[skin], size, seed
+        self.c, self.r = np.array(center, float), np.array(radii, float)
+        self.laps, self.phase, self.tilt, self.gulps = laps, phase, tilt, gulps
 
-    def pose(self, t):
-        u = (self.phase + self.laps * t / LOOP) % 1
-        x = -1.3 * self.L + u * self.span if self.dir > 0 else W + 1.3 * self.L - u * self.span
-        a = TAU * (2 * t / LOOP + self.seed)
-        y = self.y0 + self.bob * np.sin(a)
-        tilt = -np.arctan(self.bob * 2 * TAU / LOOP * np.cos(a) / (self.span * self.laps / LOOP))
-        return x, y, tilt                      # tilt : le nez suit la montée ou la descente
+    def angle(self, t):
+        """avancée sur le trajet : par à-coups (poussée, puis glisse), 3 fois par tour"""
+        w = TAU * self.laps / LOOP
+        u = w * t + TAU * self.phase
+        a = u + 0.2 * np.sin(3 * u + self.seed * 9)
+        return a, w * (1 + 0.6 * np.cos(3 * u + self.seed * 9))       # angle, et sa vitesse
 
-    def spine(self, t):
-        """colonne vertébrale qui ondule (plus fort vers la queue)"""
-        beat = TAU * (16 * t / LOOP + self.seed)
-        y = 0.055 * S ** 1.7 * np.sin(beat - 6.2 * S) + 0.006 * np.sin(beat * 0.5)
-        P = np.c_[0.42 - S, y]
-        T = np.gradient(P, axis=0)
-        T /= np.linalg.norm(T, axis=1, keepdims=True)
-        N = np.c_[T[:, 1], -T[:, 0]]           # normale vers le haut
-        return P, T, N
+    def speed(self, t):
+        """1 : allure moyenne ; de 0.4 (glisse) à 1.6 (poussée)"""
+        return self.angle(t)[1] / (TAU * self.laps / LOOP)
 
-    def to_screen(self, p, t):
-        x, y, tilt = self.pose(t)
-        p = np.asarray(p, np.float64) * self.L
-        c, s = np.cos(tilt), np.sin(tilt)
-        px, py = p[..., 0] * c - p[..., 1] * s, p[..., 0] * s + p[..., 1] * c
-        return np.stack([x + self.dir * px, y - py], -1)
+    def where(self, t):
+        """position dans l'espace, et sa dérivée (vitesse)"""
+        a, w = self.angle(t)
+        rx, ry_, rz_ = self.r
+        bw = TAU * 3 / LOOP
+        p = self.c + np.array([rx * np.sin(a),
+                               ry_ * np.sin(2 * a + self.tilt) + 0.08 * np.sin(bw * t + self.seed * 7),
+                               rz_ * np.cos(a)])
+        v = np.array([rx * w * np.cos(a),
+                      ry_ * 2 * w * np.cos(2 * a + self.tilt) + 0.08 * bw * np.cos(bw * t + self.seed * 7),
+                      -rz_ * w * np.sin(a)])
+        return p, v
 
-    def to_local(self, q, t):
-        x, y, tilt = self.pose(t)
-        px, py = (q[..., 0] - x) * self.dir, -(q[..., 1] - y)
-        c, s = np.cos(-tilt), np.sin(-tilt)
-        return np.stack([px * c - py * s, px * s + py * c], -1) / self.L
+    def frame(self, t):
+        """position, orientation (colonnes : avant, haut, gauche) et virage en cours"""
+        p, v = self.where(t)
+        f = v / np.linalg.norm(v)
+        u = np.array([0.0, 1.0, 0.0]) - f[1] * f
+        u /= np.linalg.norm(u)
+        left = np.cross(u, f)
+        _, v2 = self.where(t + 0.25)
+        turn = float(np.clip(np.cross(v, v2)[1] / (np.dot(v, v) * 0.25 + 1e-9) * 0.35, -0.6, 0.6))
+        roll = -turn * 1.1                    # il se penche dans les virages
+        u, left = u * np.cos(roll) + left * np.sin(roll), left * np.cos(roll) - u * np.sin(roll)
+        return p, np.stack([f, u, left], 1), turn
+
+    def mouth(self, t):
+        """ouverture de la bouche (0 … 1) : quelques gobées par boucle"""
+        return max([np.exp(-(wrap(t - g) / 0.32) ** 2) for g in self.gulps] + [0.0])
 
 
-# ── La grille de cases ───────────────────────────────────────────────
-class Grid:
+# ── Les morceaux du modèle : chacun ajoute des points prêts à dessiner ──
+# rôle : 0 surface éclairée, 1 trait, 2 intérieur de bouche, 3 sourire, 4 nageoire,
+#        5 œil, 7 plume de branchie, 8 tige de branchie
+class Batch:
     def __init__(self):
-        self.ch = np.zeros((ROWS, COLS), np.int32)
-        self.col = np.zeros((ROWS, COLS, 3), np.float32)
+        self.parts = []
 
-    def put(self, mask, chars, colors):
-        self.ch[mask] = chars[mask] if np.ndim(chars) else chars
-        self.col[mask] = colors[mask] if np.ndim(colors) == 3 else colors
+    def add(self, P, N, ch, col, kind, edge=True):
+        P = np.asarray(P, np.float64).reshape(-1, 3)
+        n = len(P)
 
-    def stroke(self, pts, char_of, color, step=3.0):
-        """trace une ligne passant par pts (pixels) ; la lettre dépend de la pente"""
-        pts = np.asarray(pts, np.float64)
-        for a, b in zip(pts[:-1], pts[1:]):
-            d = b - a
-            n = max(2, int(np.hypot(*d) / step) + 1)
-            ang = np.degrees(np.arctan2(-d[1] * CW / CH, d[0])) % 180
-            c = IDX[char_of(ang)]
-            for k in np.linspace(0, 1, n):
-                x, y = a + k * d
-                i, j = int(y // CH), int(x // CW)
-                if 0 <= i < ROWS and 0 <= j < COLS:
-                    self.ch[i, j] = c
-                    self.col[i, j] = color
+        def fit(x, width):                     # une valeur pour tous, ou une par point
+            x = np.asarray(x)
+            shape = (n, width) if width else (n,)
+            return x.reshape(shape) if x.size == np.prod(shape) else np.broadcast_to(x, shape)
 
-    def image(self):
-        img = GLYPHS[self.ch][..., None] * self.col[:, :, None, None, :] / 255   # (80, 213, 15, 9, 3)
-        img = img.transpose(0, 2, 1, 3, 4).reshape(ROWS * CH, COLS * CW, 3)
-        return np.pad(img, ((0, H - ROWS * CH), (1, W - COLS * CW - 1), (0, 0)))
+        self.parts.append((P, fit(N, 3), fit(ch, 0), fit(col, 3), np.full(n, kind), np.full(n, edge)))
+
+    def arrays(self):
+        return [np.concatenate(x) for x in zip(*self.parts)]
 
 
-def line_char(ang):
-    """lettre pour un trait d'angle ang (degrés, 0 = horizontal)"""
-    return "-" if ang < 20 or ang > 160 else "/" if ang < 70 else "|" if ang < 110 else "\\"
+def spine(ax, t, turn, s):
+    """colonne vertébrale : onde de nage de gauche à droite + courbure dans les virages"""
+    beat = TAU * (22 * t / LOOP + ax.seed)
+    amp = 0.03 + 0.035 * ax.speed(t)           # la queue bat plus fort pendant les poussées
+    z = amp * s ** 1.6 * np.sin(beat - 7.0 * s) - turn * s ** 2 * 0.5 + 0.012 * np.sin(beat * 0.5) * (1 - s)
+    y = 0.01 * np.sin(beat * 0.5 + 1 - 3 * s) * s
+    return np.stack([0.42 - s, y, z], -1)
 
 
-def frond_char(ang):
-    """plumes des branchies : traits doux"""
-    return "~" if ang < 25 or ang > 155 else "'" if 55 <= ang <= 125 else "`" if ang > 90 else ","
+def spine_frame(C):
+    T = np.gradient(C, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    U = np.array([0, 1.0, 0]) - T[:, 1:2] * T
+    U /= np.linalg.norm(U, axis=1, keepdims=True)
+    Z = np.cross(U, T)
+    return -T, U, Z                            # T vers la tête
 
 
-# centres des 2 x 2 sous-échantillons de chaque case, en pixels
-_jj, _ii = np.meshgrid(np.arange(COLS), np.arange(ROWS))
-SUB = np.stack([np.stack([(_jj + fx) * CW, (_ii + fy) * CH], -1)
-                for fx, fy in ((0.3, 0.27), (0.7, 0.27), (0.3, 0.73), (0.7, 0.73))], 2)
+def body(b, ax, t, turn, gape, ns, na):
+    sk = ax.skin
+    s = np.linspace(0, 1, ns) ** 1.15          # plus de points vers la tête
+    C = spine(ax, t, turn, s)
+    T, U, Z = spine_frame(C)
+    a = np.linspace(-np.pi, np.pi, na, endpoint=False)
+    S, A = np.meshgrid(s, a, indexing="ij")
+    k = np.repeat(np.arange(ns)[:, None], na, 1)
+    hy, hz = ry(S), rz(S)
+    sin, cos = np.sin(A), np.cos(A)
+    P = C[k] + U[k] * (hy * sin)[..., None] + Z[k] * (hz * cos)[..., None]
+    # normale : ellipse de la section, + composante vers l'avant là où le corps s'élargit
+    dr = np.gradient((ry(s) + rz(s)) / 2, s)[k]
+    Nn = U[k] * (sin / np.maximum(hy, 1e-4))[..., None] + Z[k] * (cos / np.maximum(hz, 1e-4))[..., None]
+    Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
+    Nn = Nn + T[k] * np.clip(dr, -3, 3)[..., None] * 0.9
+    # bouche : la mâchoire du bas descend quand l'axolotl gobe
+    jaw = (S < 0.13) & (sin < lip(S))
+    drop = gape * 0.05 * np.clip(1 - S / 0.13, 0, 1) * (1 - 0.75 * cos ** 2)      # plus ouverte au milieu : un « O »
+    P = P - U[k] * np.where(jaw, drop, 0)[..., None]
+    S, A, sin, cos = S.ravel(), A.ravel(), sin.ravel(), cos.ravel()
+    # texture : lettres collées à la peau, sillons costaux sur les flancs, taches de rousseur
+    patch = np.floor(S * 150).astype(np.int64) * 92821 + np.floor((A + np.pi) / TAU * 44).astype(np.int64) * 68917
+    ci = ((patch ^ (patch >> 7)) * 2654435761 >> 11) % len(NAME)       # lettre au hasard, fixe sur la peau
+    tone = np.zeros_like(S)
+    groove = (S > 0.21) & (S < 0.5)
+    tone -= np.where(groove, 0.22 * (0.5 + 0.5 * np.cos(TAU * (S - 0.21) * 38)) ** 6 * np.abs(cos), 0)
+    h = (np.floor(S * 95).astype(int) * 7919 + np.floor((A + np.pi) * 7).astype(int) * 104729
+         + int(ax.seed * 1e4)) % 997
+    tone -= np.where((h < 30) & (sin > 0.2) & (S < 0.6), 0.3, 0)       # taches de rousseur
+    tone += np.where(sin < -0.4, 0.08, 0)                               # ventre plus clair
+    b.add(P, Nn, LETTERS[ci], np.stack([tone] * 3, -1), 0)
+    # l'intérieur de la bouche, rouge sombre, visible quand elle s'ouvre
+    if gape > 0.08:
+        ms = np.linspace(0.003, 0.11, max(8, ns // 8))
+        mz = np.linspace(-1, 1, max(8, na // 3))
+        mv = np.linspace(0, 1, 6)
+        MS, MZ, MV = np.meshgrid(ms, mz, mv, indexing="ij")
+        k2 = np.clip(np.searchsorted(s, MS), 0, ns - 1)
+        y = ry(MS) * lip(MS) - MV * gape * 0.05 * np.clip(1 - MS / 0.13, 0, 1) * (1 - 0.75 * MZ ** 2)
+        inside = C[k2] + U[k2] * y[..., None] + Z[k2] * (MZ * rz(MS) * 0.8)[..., None] - T[k2] * 0.012
+        b.add(inside, T[k2].reshape(-1, 3), IDX["@"], np.array([110, 14, 44], np.float32), 2, False)
+    # le sourire : une ligne sur la lèvre, d'un coin à l'autre en passant par le museau
+    ph = np.linspace(-1, 1, max(30, na // 2))
+    ms = 0.004 + 0.105 * ph ** 2
+    kk = np.clip(np.searchsorted(s, ms), 0, ns - 1)
+    sa = lip(ms)
+    ca = np.sign(ph) * np.sqrt(1 - sa ** 2)
+    line_pts = C[kk] + U[kk] * (ry(ms) * sa * 1.05)[:, None] + Z[kk] * (rz(ms) * ca * 1.05)[:, None]
+    smile = sk[0] * 0.75 * (1 - 0.4 * gape)
+    b.add(line_pts, np.gradient(line_pts, axis=0), IDX["_"], smile, 3, False)     # direction : pour la lettre
+    return C, T, U, Z, s
 
 
-def blob(g, pts, rad, colors, fog, light_char=True):
-    """membre charnu : une suite de segments (pixels) de rayons rad, ombrés comme un tube"""
-    pts, rad = np.asarray(pts, np.float64), np.asarray(rad, np.float64)
-    lo, hi = pts.min(0) - rad.max() - CH, pts.max(0) + rad.max() + CH
-    i0, i1 = max(0, int(lo[1] // CH)), min(ROWS, int(hi[1] // CH) + 1)
-    j0, j1 = max(0, int(lo[0] // CW)), min(COLS, int(hi[0] // CW) + 1)
-    if i0 >= i1 or j0 >= j1:
-        return
-    q = SUB[i0:i1, j0:j1]                      # (r, c, 4, 2)
-    best = np.full(q.shape[:3], np.inf)
-    vec = np.zeros(q.shape)
-    ang = np.zeros(q.shape[:3])
-    for a, b, ra, rb in zip(pts[:-1], pts[1:], rad[:-1], rad[1:]):
-        d = b - a
-        h = np.clip(((q - a) * d).sum(-1) / max((d * d).sum(), 1e-9), 0, 1)
-        v = q - (a + h[..., None] * d)
-        r = ra + (rb - ra) * h
-        f = np.linalg.norm(v, axis=-1) / r      # < 1 : dedans
-        take = f < best
-        best = np.where(take, f, best)
-        vec = np.where(take[..., None], v / r[..., None], vec)
-        ang = np.where(take, np.degrees(np.arctan2(-d[1] * CW / CH, d[0])) % 180, ang)
-    inside = best < 1
-    cov = inside.mean(2)
-    m = inside.sum(2).clip(1)
-    vy = np.where(inside, -vec[..., 1], 0).sum(2) / m             # vers le haut
-    z = np.sqrt(np.clip(1 - np.where(inside, best, 0).sum(2) / m, 0, 1) * 1.0)
-    b = np.clip(0.25 + 0.5 * vy + 0.55 * z, 0, 1)
-    col = colors(b) * fog
-    ramp = np.array([IDX[c] for c in ".:=+*o%#"])
-    ch = ramp[np.clip((b * len(ramp)).astype(int), 0, len(ramp) - 1)]
-    edge = (cov > 0) & (cov < 0.6)
-    ech = np.vectorize(lambda a_: IDX[line_char(a_)])(ang[..., 0])
-    ch = np.where(edge, ech, ch)
-    view = g.ch[i0:i1, j0:j1], g.col[i0:i1, j0:j1]
-    sel = cov > 0.24
-    view[0][sel], view[1][sel] = ch[sel], col[sel]
+def fins(b, ax, C, T, U, s, ns):
+    for up in (True, False):
+        fs = np.linspace(0.3 if up else 0.55, 1, max(10, ns // 2))
+        v = np.linspace(0, 1, max(4, ns // 26))
+        FS, V = np.meshgrid(fs, v, indexing="ij")
+        k = np.clip(np.searchsorted(s, FS), 0, len(s) - 1)
+        h = fin_up(FS) if up else fin_down(FS)
+        off = (ry(FS) * 0.9 + V * h) * (1 if up else -1)
+        P = C[k] + U[k] * off[..., None]
+        Nn = np.cross(U[k], T[k])
+        ray = ((FS * 45) % 1) < 0.35                    # rayons de la nageoire
+        ch = np.where(V > 0.84, IDX["~"], np.where(ray, IDX["|"], np.where(V < 0.3, IDX[":"], IDX["."])))
+        lum = (0.45 + 0.4 * V + 0.25 * ray)[..., None] * ax.skin[5]
+        b.add(P, Nn, ch, lum, 4, False)
 
 
-def draw_axolotl(g, ax, t):
-    sk, L, depth = ax.skin, ax.L, ax.depth
-    fog = 0.55 + 0.45 * depth                  # les lointains sont plus sombres
-    P, T, N = ax.spine(t)
-    x, y, _ = ax.pose(t)
-    if x < -0.8 * L or x > W + 0.8 * L:
-        return
-    i0, i1 = max(0, int((y - 0.6 * L) // CH)), min(ROWS, int((y + 0.6 * L) // CH) + 1)
-    j0, j1 = max(0, int((x - 0.75 * L) // CW)), min(COLS, int((x + 0.75 * L) // CW) + 1)
-    if i0 >= i1 or j0 >= j1:
-        return
-    q = ax.to_local(SUB[i0:i1, j0:j1], t)      # (r, c, 4, 2)
-    flat = q.reshape(-1, 2)
-
-    # point de la colonne le plus proche, puis position par rapport à lui
-    d2 = ((flat[:, None, :] - P[None]) ** 2).sum(-1)
-    k = d2.argmin(1)
-    rel = flat - P[k]
-    n = (rel * N[k]).sum(1)                    # hauteur au-dessus de la colonne
-    a = (rel * T[k]).sum(1)                    # avance le long de la colonne
-    ends = (np.abs(a) < 0.012) | ((k > 0) & (k < NS - 1))
-    body = ends & (n <= R_UP[k]) & (n >= -R_DN[k])
-    fin = ends & ~body & (((n > 0) & (n <= R_UP[k] + F_UP[k])) | ((n < 0) & (n >= -R_DN[k] - F_DN[k])))
-    shp = (i1 - i0, j1 - j0, 4)
-    rk = np.where(n >= 0, R_UP[k], R_DN[k]).reshape(shp)
-    body, fin, n, s = body.reshape(shp), fin.reshape(shp), n.reshape(shp), S[k].reshape(shp)
-
-    cov_b, cov_f = body.mean(2), fin.mean(2)
-    nb, nf = body.sum(2).clip(1), fin.sum(2).clip(1)
-    u = np.where(body, np.clip(n / np.maximum(rk, 1e-6), -1, 1), 0).sum(2) / nb
-    ss = np.where(body, s, 0).sum(2) / nb
-    sf = np.where(fin, s, 0).sum(2) / nf
-    fh = np.where(fin, np.abs(n) - rk, 0).sum(2) / nf          # hauteur dans la nageoire
-
-    legs_and_gills(g, ax, t, P, N, far=True, fog=fog)          # côté caché, derrière le corps
-
-    gv = g.ch[i0:i1, j0:j1], g.col[i0:i1, j0:j1]
-
-    def put(mask, ch, col):
-        gv[0][mask], gv[1][mask] = ch[mask], col[mask]
-
-    # ── nageoires : voile translucide, rayons fins, bord ondulé ──
-    span = np.where(n.mean(2) > 0, F_UP[np.clip((sf * (NS - 1)).astype(int), 0, NS - 1)],
-                    F_DN[np.clip((sf * (NS - 1)).astype(int), 0, NS - 1)]).clip(1e-6)
-    ray = ((sf * L / CW * 0.5).astype(int) % 2 == 0)
-    fb = 0.4 + 0.35 * (fh / span) + 0.15 * ray
-    fcol = sk[5][None, None] * (fog * fb)[..., None]
-    fch = np.where((cov_f > 0) & (cov_f < 0.7), IDX["~"], np.where(ray, IDX[":"], IDX["."]))
-    put(cov_f > 0.24, fch, fcol)
-
-    # ── corps : volume éclairé d'en haut et de face ──
-    z = np.sqrt(np.clip(1 - u ** 2, 0, 1))
-    light = np.clip(0.55 * u + 0.8 * z, 0, 1)
-    b = 0.3 + 0.7 * light ** 1.4
-    b = b - 0.14 * np.clip((ss - 0.6) / 0.4, 0, 1)            # queue un peu plus sombre
-    b = b + 0.06 * np.clip(-u - 0.4, 0, 1)                     # ventre clair
-    col = shade(sk, b) * fog
-    # lettres « axolotl » collées à la peau : elles suivent l'animal
-    ci = ((ss * L / CW).astype(int) + (u * rk.mean(2) * L / CH).astype(int) * 3) % len(NAME)
-    ch = np.array([IDX[c] for c in NAME])[ci]
-    ch = np.where(b < 0.36, IDX[":"], np.where(b < 0.46, IDX["+"], ch))
-    ch = np.where((b > 0.95) & ((ci % 3) == 0), IDX["*"], ch)  # quelques reflets
-    # contour : lettre selon la forme du bord
-    edge = (cov_b > 0) & (cov_b < 0.7)
-    front = ss < 0.03                          # bout du museau
-    slope = ~front & (ss < 0.085)              # front et menton arrondis
-    ech = np.where(u > 0, IDX["_"], IDX["-"])
-    ech = np.where(slope & (u > 0), IDX["/" if ax.dir > 0 else "\\"], ech)
-    ech = np.where(slope & (u <= 0), IDX["\\" if ax.dir > 0 else "/"], ech)
-    ech = np.where(front, IDX[")" if ax.dir > 0 else "("], ech)
-    ch = np.where(edge, ech, ch)
-    col = np.where(edge[..., None], shade(sk, np.full_like(b, 0.7)) * fog, col)
-    put(cov_b > 0.24, ch, col)
-
-    legs_and_gills(g, ax, t, P, N, far=False, fog=fog)         # côté visible
-    face(g, ax, t, P, N, fog)
+def tube(b, pts, rad, n_len, n_round, kind=0, col=np.zeros(3), edge=True):
+    """membre en tube le long de pts (local), rayons rad"""
+    pts, rad = np.asarray(pts, float), np.asarray(rad, float)
+    u = np.linspace(0, len(pts) - 1, n_len)
+    i = np.clip(u.astype(int), 0, len(pts) - 2)
+    f = (u - i)[:, None]
+    C = pts[i] * (1 - f) + pts[i + 1] * f
+    R = rad[i] * (1 - f[:, 0]) + rad[i + 1] * f[:, 0]
+    D = pts[i + 1] - pts[i]
+    D /= np.linalg.norm(D, axis=1, keepdims=True)
+    ref = np.where(np.abs(D[:, 1:2]) > 0.9, [[1.0, 0, 0]], [[0, 1.0, 0]])
+    A1 = np.cross(D, ref)
+    A1 /= np.linalg.norm(A1, axis=1, keepdims=True)
+    A2 = np.cross(D, A1)
+    a = np.linspace(0, TAU, n_round, endpoint=False)
+    Nn = A1[:, None] * np.cos(a)[None, :, None] + A2[:, None] * np.sin(a)[None, :, None]
+    P = C[:, None] + Nn * R[:, None, None]
+    b.add(P, Nn, IDX["o"], col, kind, edge)
 
 
-def at(P, N, s, n):
-    """point local : abscisse s le long de la colonne, à la hauteur n"""
-    k = int(np.clip(round(s * (NS - 1)), 0, NS - 1))
-    return P[k] + n * N[k]
+def line(b, pts, n, col, kind):
+    """trait fin dans l'espace ; la lettre suivra sa pente à l'écran"""
+    pts = np.asarray(pts, float)
+    u = np.linspace(0, len(pts) - 1, n)
+    i = np.clip(u.astype(int), 0, len(pts) - 2)
+    f = (u - i)[:, None]
+    b.add(pts[i] * (1 - f) + pts[i + 1] * f, pts[i + 1] - pts[i], IDX["-"], col, kind, False)
 
 
-def face(g, ax, t, P, N, fog):
-    L = ax.L
-    # le sourire : de sous le museau, en remontant vers le coin de la bouche
-    smile = [at(P, N, s_, n_) for s_, n_ in ((0.014, -0.022), (0.035, -0.04), (0.065, -0.043), (0.088, -0.028))]
-    g.stroke(ax.to_screen(np.array(smile), t), lambda ang: "_" if ang < 15 or ang > 165 else line_char(ang),
-             ax.skin[0] * fog * 1.2)
-    # l'œil : noir, avec un petit reflet
-    eye = ax.to_screen(at(P, N, 0.05, 0.034), t)
-    i, j = int(eye[1] // CH), int(eye[0] // CW)
-    if 0 < i < ROWS - 1 and 0 < j < COLS - 1:
-        if L > 450:                            # orbite : la peau autour de l'œil s'assombrit
-            g.col[i - 1:i + 2, j - 1:j + 2] *= 0.55
-        g.ch[i, j], g.col[i, j] = IDX["●"], np.array([105, 28, 70], np.float32) * fog
-        if L > 450 and i > 0:
-            jj = j + (1 if ax.dir > 0 else -1)
-            g.ch[i - 1, jj], g.col[i - 1, jj] = IDX["°"], np.array([255, 245, 250]) * fog
+def at(C, U, Z, s_arr, s, up, side):
+    k = int(np.clip(np.searchsorted(s_arr, s), 0, len(s_arr) - 1))
+    return C[k] + U[k] * up * ry(s) + Z[k] * side * rz(s), k
 
 
-def legs_and_gills(g, ax, t, P, N, far, fog):
-    sk, L = ax.skin, ax.L
-    dim = 0.5 if far else 1.0
+SPHERE_CACHE = {}
 
-    # ── pattes : repliées le long du corps pendant la nage, avec quatre doigts ──
-    paddle = TAU * (8 * t / LOOP + ax.seed + (0.5 if far else 0))
-    for s0, l1, l2 in ((0.235, 0.08, 0.06), (0.47, 0.075, 0.055)):
-        root = at(P, N, s0 + (0.015 if far else 0), -0.055)
-        a1 = np.radians(240 + 12 * np.sin(paddle + s0 * 9))
-        knee = root + l1 * np.array([np.cos(a1), np.sin(a1)])
-        a2 = a1 - np.radians(40 + 10 * np.sin(paddle + 1 + s0 * 9))
-        foot = knee + l2 * np.array([np.cos(a2), np.sin(a2)])
-        for f in range(4):                                     # doigts
-            af = a2 + np.radians(-48 + f * 30)
-            toe = np.array([foot, foot + 0.028 * np.array([np.cos(af), np.sin(af)])])
-            g.stroke(ax.to_screen(toe, t), line_char, shade(sk, np.array(0.8)) * dim * fog)
-        leg = ax.to_screen(np.array([root, knee, foot]), t)
-        blob(g, leg, np.array([0.03, 0.021, 0.016]) * L, lambda b: shade(sk, 0.2 + 0.75 * b) * dim, fog)
 
-    # ── branchies : trois tiges de chaque côté, chacune en plumeau ──
-    sway = TAU * (11 * t / LOOP + ax.seed)
-    gills = ((0.15, 0.09, 146, 0.13), (0.17, 0.04, 178, 0.125), (0.165, -0.04, 214, 0.115))
-    for m, (s0, n0, ang0, length) in enumerate(gills):
-        if far:                                # de l'autre côté : seule la plus haute dépasse
-            if m:
-                continue
-            s0, n0, ang0 = s0 + 0.03, n0 + 0.005, ang0 - 5
-        wob = 7 * np.sin(sway + m * 0.9 + (1.3 if far else 0))
-        p, ang, steps = at(P, N, s0, n0), np.radians(ang0 + wob), 10
-        pts = []
-        for st in range(steps + 1):
-            pts.append(p.copy())
-            p = p + length / steps * np.array([np.cos(ang), np.sin(ang)])
-            ang += np.radians((-1.5, 1, 2)[m] + 1.5 * np.sin(sway + st * 0.6))   # légère courbure
-        pts = np.array(pts)
-        # plumes de part et d'autre de la tige, plus longues au milieu
-        if L >= 260:
-            every = 1 if L > 420 else 2
-            for st in range(2, steps + 1, every):
+def sphere(m):
+    if m not in SPHERE_CACHE:
+        g = np.arange(m) + 0.5
+        ph, th = np.arccos(1 - 2 * g / m), np.pi * (1 + 5 ** 0.5) * g
+        SPHERE_CACHE[m] = np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], -1)
+    return SPHERE_CACHE[m]
+
+
+def limbs(b, ax, t, C, T, U, Z, s, detail):
+    sk = ax.skin
+    # ── yeux : petites sphères sombres et brillantes, sur le dessus des côtés de la tête ──
+    sph = sphere(max(60, int(700 * detail ** 2)))
+    for side in (1, -1):
+        e, _ = at(C, U, Z, s, 0.06, 0.52, side * 0.8)
+        b.add(e + sph * 0.014, sph, IDX["●"], np.zeros(3), 5, False)
+    # ── pattes : repliées vers l'arrière pendant la nage, elles pagaient doucement ──
+    paddle = TAU * (11 * t / LOOP + ax.seed)
+    for s0, l1, l2 in ((0.235, 0.075, 0.06), (0.47, 0.07, 0.055)):
+        for side in (1, -1):
+            root, k = at(C, U, Z, s, s0, -0.45, side * 0.85)
+            sw = 0.35 * np.sin(paddle + side * 1.6 + s0 * 8)
+            d1 = -T[k] * (0.55 + 0.2 * sw) - U[k] * 0.6 + Z[k] * side * (0.55 - 0.2 * sw)
+            d1 /= np.linalg.norm(d1)
+            knee = root + d1 * l1
+            d2 = -T[k] * (0.85 - 0.3 * sw) - U[k] * 0.25 + Z[k] * side * 0.2
+            d2 /= np.linalg.norm(d2)
+            foot = knee + d2 * l2
+            tube(b, [root, knee, foot], [0.024, 0.017, 0.013], max(8, int(45 * detail)), max(6, int(16 * detail)))
+            for f in range(4):                 # doigts
+                d3 = d2 + Z[k] * side * (f - 1.5) * 0.45 + U[k] * 0.1
+                d3 /= np.linalg.norm(d3)
+                line(b, [foot, foot + d3 * 0.03], max(3, int(10 * detail)), shade(sk, np.array(0.85)), 1)
+    # ── branchies : trois tiges de chaque côté, en plumeau, qui ondulent ──
+    sway = TAU * (13 * t / LOOP + ax.seed)
+    flare = 0.35 * ax.mouth(t) + 0.15 * (1.6 - ax.speed(t))    # branchies déployées : gobée, glisse
+    for side in (1, -1):
+        for m_, (up, d_up, d_out, length) in enumerate(((0.75, 0.8, 0.45, 0.145), (0.35, 0.25, 0.8, 0.14),
+                                                         (-0.05, -0.3, 0.72, 0.125))):
+            base, k = at(C, U, Z, s, 0.155, up, side * 0.8)
+            p, pts = base.copy(), [base.copy()]
+            for st in range(10):
+                wob = 0.25 * np.sin(sway - st * 0.5 + m_ + side)
+                d = -T[k] * (0.75 + 0.04 * st - flare) + U[k] * (d_up + wob * 0.6) + Z[k] * side * (d_out + wob * 0.3 + flare)
+                p = p + d / np.linalg.norm(d) * length / 10
+                pts.append(p.copy())
+            pts = np.array(pts)
+            # tige : quelques traits fins côte à côte (plus près = plus de traits)
+            for off in np.linspace(-0.004, 0.004, 1 + 2 * int(detail > 0.7)):
+                line(b, pts + U[k] * off, max(10, int(70 * detail)), sk[3], 8)
+            for st in range(2, 11):            # plumes, plus longues au milieu de la tige
                 d = pts[st] - pts[st - 1]
                 d /= np.linalg.norm(d)
-                size = np.sin(np.pi * st / (steps + 1.5))
+                size = np.sin(np.pi * st / 11.5)
+                perp = np.cross(d, T[k])
+                perp /= np.linalg.norm(perp) + 1e-9
                 for sgn in (1, -1):
-                    rot = np.radians(sgn * 38 + 8 * np.sin(sway * 1.5 + st + m))
-                    v = np.array([d[0] * np.cos(rot) - d[1] * np.sin(rot), d[0] * np.sin(rot) + d[1] * np.cos(rot)])
-                    q = np.array([pts[st], pts[st] + v * 0.024 * (0.4 + size)])
-                    g.stroke(ax.to_screen(q, t), frond_char, sk[4] * dim * fog * (0.6 + 0.4 * size))
-        scr = ax.to_screen(pts, t)
-        g.stroke(scr, line_char, sk[3] * dim * fog)
-        if L >= 700:
-            blob(g, scr, np.linspace(0.012, 0.005, len(scr)) * L,
-                 lambda b: (sk[3] * (0.55 + 0.6 * b[..., None])).clip(0, 255) * dim, fog)
+                    fl = d * 0.75 + perp * sgn * 0.66 + U[k] * 0.1 * np.sin(TAU * 20 * t / LOOP + st)
+                    fl /= np.linalg.norm(fl)
+                    line(b, [pts[st], pts[st] + fl * 0.036 * (0.4 + size)], max(3, int(12 * detail)),
+                         sk[4] * (0.7 + 0.3 * size), 7)
 
 
-# ── Décor : bulles et particules ─────────────────────────────────────
-rng = np.random.default_rng(7)
-BUBBLES = [(rng.uniform(0.03, 0.97) * W, rng.uniform(0, 1), int(rng.integers(1, 4)), rng.uniform(0, 1))
-           for _ in range(16)]
-SNOW = np.c_[rng.uniform(0, 1, 170), rng.uniform(0, 1, 170), rng.integers(-1, 2, 170),
-             rng.integers(1, 3, 170), rng.uniform(0.25, 1, 170)]
+def model(ax, t):
+    """tous les points d'un axolotl à l'instant t, placés dans l'espace"""
+    pos, R, turn = ax.frame(t)
+    dist = round(max(float(pos[2]), 0.5), 5)   # arrondi : même finesse à t et t + LOOP
+    px = F * ax.size / dist                    # longueur apparente à l'écran (pixels)
+    detail = float(np.clip(px / 900, 0.25, 1.6))
+    ns, na = int(np.clip(px / 2.6, 50, 700)), int(np.clip(px / 3.6, 24, 320))
+    gape = ax.mouth(t)
+    b = Batch()
+    C, T, U, Z, s = body(b, ax, t, turn, gape, ns, na)
+    fins(b, ax, C, T, U, s, ns)
+    limbs(b, ax, t, C, T, U, Z, s, detail)
+    P, Nn, ch, col, kind, edge = b.arrays()
+    return pos + (P * ax.size) @ R.T, Nn @ R.T, ch, col, kind, edge
 
 
-def decor(g, t):
-    # neige marine : dérive lente, un nombre entier de tours par boucle
-    for x, y, dx, dy, lum in SNOW:
-        px = ((x + dx * t / LOOP) % 1) * COLS * CW
-        py = ((y + dy * t / LOOP) % 1) * ROWS * CH
-        i, j = int(py // CH), int(px // CW)
-        g.ch[i, j] = IDX["·" if lum > 0.6 else "."]
-        g.col[i, j] = np.array([150, 120, 160]) * lum * 0.55
-    # bulles : montent, se balancent, grossissent un peu en approchant de la surface
-    for x, y, laps, ph in BUBBLES:
-        v = (y + laps * t / LOOP) % 1
-        py = H * (1.05 - 1.1 * v)
-        px = x + 14 * np.sin(TAU * (5 * t / LOOP + ph))
-        i, j = int(py // CH), int(px // CW)
-        if 0 <= i < ROWS and 0 <= j < COLS:
-            g.ch[i, j] = IDX["°" if v < 0.3 else "o" if v < 0.75 else "O"]
-            g.col[i, j] = np.array([170, 215, 255]) * (0.55 + 0.4 * v)
+def light(ax, Pw, Nw, ch, col, kind):
+    """lettre et couleur finales de chaque point"""
+    sk = ax.skin
+    n = Nw / (np.linalg.norm(Nw, axis=1, keepdims=True) + 1e-9)
+    view = -Pw / np.linalg.norm(Pw, axis=1, keepdims=True)
+    lam = np.clip(n @ LIGHT, 0, 1)
+    fill = np.clip((n * view).sum(1), 0, 1)
+    half = LIGHT + view
+    half /= np.linalg.norm(half, axis=1, keepdims=True)
+    spec = np.clip((n * half).sum(1), 0, 1) ** 28
+    b = 0.3 + 0.48 * lam + 0.26 * fill ** 2 + 0.35 * spec
+    out = col.astype(np.float32).copy()
+    chars = ch.copy()
+    m = kind == 0                              # peau
+    bb = b[m] + col[m, 0]
+    out[m] = shade(sk, bb)
+    chars[m] = np.where(bb < 0.3, IDX["."], np.where(bb < 0.38, IDX[":"], np.where(bb < 0.46, IDX["+"], ch[m])))
+    chars[m] = np.where((spec[m] > 0.8) & (ch[m] % 3 == 0), IDX["*"], chars[m])
+    m = kind == 4                              # nageoires : voile éclairé des deux côtés
+    out[m] = col[m] * (0.55 + 0.45 * np.abs(n[m] @ LIGHT))[:, None]
+    m = kind == 5                              # yeux : un reflet là où la lumière tape
+    glint = spec[m] > 0.3
+    out[m] = np.where(glint[:, None], [255, 250, 250], [48, 10, 30])
+    chars[m] = np.where(glint, IDX["°"], IDX["●"])
+    return chars, np.clip(out, 0, 255)
 
 
-SCHOOL = [   # longueur, hauteur, sens, tours par boucle, départ, profondeur, couleur, ondulation, graine
-    Axolotl(360, 180, -1, 1, 0.30, 0.2, "lilas", 30, 0.1),
-    Axolotl(400, 1010, 1, 1, 0.80, 0.3, "rose", 35, 0.4),
-    Axolotl(560, 330, 1, 1, 0.05, 0.55, "peche", 45, 0.7),
-    Axolotl(520, 900, -1, 1, 0.55, 0.6, "lilas", 40, 0.85),
-    Axolotl(900, 640, -1, 1, 0.42, 1.0, "rose", 60, 0.25),
+# ── Décor : neige marine et bulles, en 3D ────────────────────────────
+rng = np.random.default_rng(11)
+NSNOW = 520
+SNOW = np.c_[rng.uniform(-9, 9, NSNOW), rng.uniform(-6, 6, NSNOW), rng.uniform(1.2, 16, NSNOW)]
+SNOW_V = np.c_[rng.integers(-1, 2, NSNOW), rng.integers(1, 3, NSNOW)]      # tours par boucle (x, y)
+BUB = np.c_[rng.uniform(-6, 6, 26), rng.uniform(2.5, 13, 26), rng.uniform(0, 1, 26), rng.integers(1, 4, 26)]
+
+
+def decor(t):
+    x = (SNOW[:, 0] + 9 + SNOW_V[:, 0] * 18 * t / LOOP) % 18 - 9
+    y = (SNOW[:, 1] + 6 - SNOW_V[:, 1] * 12 * t / LOOP) % 12 - 6          # la neige descend
+    z = SNOW[:, 2]
+    near = z < 3.5
+    ch = [np.where(near, IDX["•"], np.where(z < 8, IDX["·"], IDX["."]))]
+    col = [fog(np.tile(rgb("#c8b8d8"), (NSNOW, 1)) * np.where(near, 0.45, 0.75)[:, None], z)]
+    P = [np.c_[x, y, z]]
+    # bulles qui montent en se balançant ; plus proches = plus grosses
+    v = (BUB[:, 2] + BUB[:, 3] * t / LOOP) % 1
+    bz = BUB[:, 1]
+    P.append(np.c_[BUB[:, 0] + 0.15 * np.sin(TAU * (6 * t / LOOP + BUB[:, 2])), -6 + 12 * v, bz])
+    ch.append(np.where(bz < 5, IDX["O"], np.where(bz < 9, IDX["o"], IDX["°"])))
+    col.append(fog(np.tile(rgb("#b4dcff"), (len(BUB), 1)), bz))
+    # après chaque gobée, quelques bulles s'échappent de la bouche
+    for ax in SCHOOL:
+        for g in ax.gulps:
+            age = (t - g - 0.3) % LOOP
+            if age > 9:
+                continue
+            pos, R, _ = ax.frame(g + 0.3)
+            mouth = pos + R @ np.array([0.42, -0.03, 0]) * ax.size
+            for j in range(4):
+                a = age - j * 0.25
+                if a >= 0:
+                    p = mouth + np.array([0.05 * np.sin(4 * a + j), 0.3 * a + 0.05 * a * a, 0.04 * np.cos(3 * a + j)])
+                    P.append(p[None])
+                    ch.append(np.array([IDX["O" if p[2] < 5 else "o"]]))
+                    col.append(fog(rgb("#d4ecff")[None], p[2:3]))
+    return np.concatenate(P), np.concatenate(ch), np.concatenate(col)
+
+
+SCHOOL = [   # couleur, taille, centre du trajet (x, y, z), rayons (x, y, z), tours, départ, penché, gobées, graine
+    Axolotl("lilas", 1.95, (-1.5, 2.6, 12.5), (6.0, 0.4, 2.0), 2, 0.15, 0.4, (7.0, 27.0), 0.11),
+    Axolotl("rose", 1.95, (1.5, -2.8, 12.0), (6.0, 0.4, 2.0), 1, 0.6, 2.0, (17.0,), 0.71),
+    Axolotl("lilas", 2.25, (-1.0, 1.3, 7.5), (4.4, 0.3, 2.0), 1, 0.1, 0.2, (21.0,), 0.83),
+    Axolotl("peche", 2.5, (0.6, -1.25, 4.4), (3.0, 0.2, 1.3), 1, 0.85, 1.3, (15.0, 33.0), 0.47),
+    Axolotl("rose", 2.6, (-0.2, 0.55, 3.4), (2.7, 0.2, 1.15), 1, 0.33, 0.9, (4.5, 24.0), 0.27),
 ]
 
 
+# ── Rendu d'une image ────────────────────────────────────────────────
+def screen(P):
+    z = P[:, 2]
+    return W / 2 + F * P[:, 0] / z, H / 2 - F * P[:, 1] / z, z
+
+
+def cells(t):
+    """grille des lettres et couleurs à l'instant t"""
+    acc = []
+    P, ch, col = decor(t)
+    keep = P[:, 2] > 0.6
+    x, y, z = screen(P[keep])
+    n = len(x)
+    acc.append((x, y, z, ch[keep], col[keep], np.full(n, -1), np.zeros(n), np.zeros(n), np.zeros(n, bool)))
+    for o, ax in enumerate(SCHOOL):
+        Pw, Nw, ch, col, kind, edge = model(ax, t)
+        keep = Pw[:, 2] > 0.6
+        Pw, Nw, ch, col, kind, edge = Pw[keep], Nw[keep], ch[keep], col[keep], kind[keep], edge[keep]
+        chars, out = light(ax, Pw, Nw, ch, col, kind)
+        x, y, z = screen(Pw)
+        for k_, fn in ((1, line_char), (8, line_char), (7, frond_char), (3, smile_char)):   # traits : la lettre suit la pente
+            m = kind == k_
+            if m.any():
+                ex, ey, _ = screen(Pw[m] + Nw[m] * 0.05)
+                chars[m] = fn(np.degrees(np.arctan2(-(ey - y[m]) * CW / CH, ex - x[m])))
+        out = fog(out, z)
+        bias = np.select([kind == 3, kind == 5, kind == 2], [0.014, 0.004, 0.035], 0.0) * ax.size
+        nproj = Nw - (Nw * Pw).sum(1, keepdims=True) * Pw / (Pw * Pw).sum(1, keepdims=True)
+        acc.append((x, y, z - bias, chars, out, np.full(len(x), o), nproj[:, 0], nproj[:, 1], edge))
+    x, y, z, ch, col, obj, nx, ny, edge = [np.concatenate(a) for a in zip(*acc)]
+    i, j = np.floor(y / CH).astype(int), np.floor((x - 1) / CW).astype(int)
+    ok = (i >= 0) & (i < ROWS) & (j >= 0) & (j < COLS)
+    cell = (i * COLS + j)[ok]
+    z, ch, col, obj, nx, ny, edge = z[ok], ch[ok], col[ok], obj[ok], nx[ok], ny[ok], edge[ok]
+    order = np.lexsort((z, cell))              # par case, du plus proche au plus loin
+    first = order[np.r_[True, cell[order][1:] != cell[order][:-1]]]
+    c = cell[first]
+    g = {}
+    for name, arr, fill in (("ch", ch, 0), ("obj", obj, -2), ("z", z, np.inf), ("nx", nx, 0.0),
+                            ("ny", ny, 0.0), ("edge", edge, False)):
+        out = np.full(ROWS * COLS, fill, dtype=np.asarray(arr).dtype if name != "z" else float)
+        out[c] = arr[first]
+        g[name] = out.reshape(ROWS, COLS)
+    gcol = np.zeros((ROWS * COLS, 3), np.float32)
+    gcol[c] = col[first]
+    gcol = gcol.reshape(ROWS, COLS, 3)
+    # contours : une case de peau dont un voisin est vide ou plus loin devient un trait
+    border = np.zeros((ROWS, COLS), bool)
+    for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        nb_obj = np.roll(np.roll(g["obj"], di, 0), dj, 1)
+        nb_z = np.roll(np.roll(g["z"], di, 0), dj, 1)
+        border |= (g["obj"] >= 0) & (nb_obj != g["obj"]) & (nb_z > g["z"] + 0.15)
+    border &= g["edge"]
+    gx, gy = g["nx"], g["ny"]
+    hor, ver = np.abs(gy) > 1.7 * np.abs(gx), np.abs(gx) > 1.7 * np.abs(gy)
+    ech = np.where(hor, np.where(gy > 0, IDX["_"], IDX["-"]),
+                   np.where(ver, np.where(gx > 0, IDX[")"], IDX["("]),
+                            np.where(gx * gy > 0, IDX["/"], IDX["\\"])))
+    gch = np.where(border, ech, g["ch"])
+    gcol = np.where(border[..., None], np.minimum(gcol * 1.15, 255), gcol)
+    return gch, gcol
+
+
+def image(ch, col):
+    img = GLYPHS[ch][..., None] * col[:, :, None, None, :] / 255     # (80, 213, 15, 9, 3)
+    img = img.transpose(0, 2, 1, 3, 4).reshape(ROWS * CH, COLS * CW, 3)
+    return np.pad(img, ((0, H - ROWS * CH), (1, W - COLS * CW - 1), (0, 0)))
+
+
 def render(t):
-    g = Grid()
-    decor(g, t)
-    for ax in SCHOOL:                          # du plus loin au plus proche
-        draw_axolotl(g, ax, t)
-    img = g.image()
+    img = image(*cells(t))
     # lueur : deux flous ajoutés à l'image (calculés en petit, pour aller vite)
     base = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
     small = base.resize((W // 4, H // 4), Image.BILINEAR)
     glow = 0.0
-    for radius, gain in ((1.2, 1.0), (5, 0.7)):
+    for radius, gain in ((1.2, 0.9), (5, 0.6)):
         bl = small.filter(ImageFilter.GaussianBlur(radius)).resize((W, H), Image.BILINEAR)
         glow = glow + gain * np.asarray(bl, np.float32) / 255
     return (np.clip(img + glow, 0, 1) * 255).astype(np.uint8)
-
-
-def cells(t):
-    g = Grid()
-    decor(g, t)
-    for ax in SCHOOL:
-        draw_axolotl(g, ax, t)
-    return g.ch
 
 
 def check():
     """la boucle est exacte : même image à t et t + LOOP, aux arrondis près
     (quelques cases sur 17 000 peuvent basculer ; d'une image à la suivante, des centaines changent)"""
     for t in (0.0, 3.3, 17.2, 29.9):
-        same = (cells(t) == cells(t + LOOP)).mean()
-        step = (cells(t) == cells(t + 1 / FPS)).mean()
+        a = cells(t)[0]
+        same = (a == cells(t + LOOP)[0]).mean()
+        step = (a == cells(t + 1 / FPS)[0]).mean()
         assert 1 - same < 0.004 and 1 - same < (1 - step) / 5, f"boucle inexacte à t={t}"
     print("boucle exacte")
 
@@ -463,7 +594,8 @@ def check():
 def main():
     if sys.argv[1] == "--test":
         out = Path(sys.argv[2])
-        for t in (0.0, 7.0, 14.0, 21.0, 28.0, 35.0):
+        times = [float(a) for a in sys.argv[3:]] or [0.0, 7.0, 14.0, 21.0, 28.0, 35.0]
+        for t in times:
             Image.fromarray(render(t)).save(out / f"t{t:04.1f}.png")
         return
     check()
@@ -472,7 +604,7 @@ def main():
     enc = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
          "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv",
-         "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-tune", "fastdecode", "-pix_fmt", "yuv420p",
+         "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-tune", "fastdecode", "-pix_fmt", "yuv420p",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
          "-movflags", "+faststart", mp4], stdin=subprocess.PIPE)
     n = max(1, min(8, (os.cpu_count() or 2) - 2))
@@ -481,7 +613,7 @@ def main():
             if k == int(STILL * FPS):
                 Image.fromarray(img).save(png)
             enc.stdin.write(img.tobytes())
-            if k % 90 == 0:
+            if k % 120 == 0:
                 print(f"  {k}/{count}", flush=True)
     enc.stdin.close()
     if enc.wait():
