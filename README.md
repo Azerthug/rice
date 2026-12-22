@@ -259,7 +259,7 @@ bash ~/dotfiles/hypr/wallpapers/build.sh
 
 ### AXOLOTLS 🦎
 
-Un banc d'axolotls en ASCII qui nagent **en 3D** dans le noir, en boucle parfaite de 40 secondes : création du rice, dans la même ambiance que GOLDFISH, mais sans une ligne de son code. `hypr/axolotl/render.py` modélise chaque axolotl en volume (tête large et plate, yeux brillants, sourire, branchies en plumeau, pattes, nageoires, sillons sur les flancs, taches de rousseur) et le filme avec une caméra en perspective : ils viennent vers toi, s'éloignent dans le brouillard, se penchent dans les virages et nagent par à-coups. De temps en temps, l'un d'eux ouvre grand la bouche pour gober, et quelques bulles s'échappent. Leur peau est écrite avec les lettres du mot « axolotl ».
+Un banc d'axolotls en ASCII qui nagent **en 3D** dans le noir, en boucle parfaite de 40 secondes : création du rice, dans la même ambiance que GOLDFISH, mais sans une ligne de son code. `hypr/axolotl/render.py` modélise chaque axolotl en volume (tête large et plate, yeux brillants, sourire, branchies en plumeau, pattes, nageoires, sillons sur les flancs, taches de rousseur) et le filme avec une caméra en perspective : ils viennent vers toi, s'éloignent dans le brouillard, se penchent dans les virages et nagent par à-coups. De temps en temps, l'un d'eux ouvre une petite bouche ronde pour gober, et quelques bulles s'échappent. Leur peau est écrite avec les lettres du mot « axolotl ».
 
 ```bash
 bash ~/dotfiles/hypr/axolotl/build.sh      # 2 à 5 minutes ; crée axolotls.mp4 et axolotls.png
