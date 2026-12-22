@@ -18,12 +18,13 @@
 
 /* Mails reçus, quand le mode sombre des mails (la lune dans l'en-tête) est actif :
    Thunderbird peint alors le fond avec ses variables grises ; on les remplace par
-   un voile du thème, translucide (le fond d'écran passe derrière).
+   le thème. Le mail ne peut pas être translucide : son cadre peint un fond opaque
+   dessous, et aucun style ne peut l'en empêcher.
    Lune coupée : les mails gardent leurs couleurs d'origine, sur une page blanche. */
 @-moz-document url-prefix("imap:"), url-prefix("mailbox:"), url-prefix("imap-message:"),
                url-prefix("mailbox-message:"), url-prefix("news:"), regexp(".*application/x-message-display.*") {
     :root {
-        --color-gray-90: color-mix(in srgb, var(--rice-surface) 75%, transparent) !important;
+        --color-gray-90: var(--rice-surface) !important;
         --color-text-base-dark: var(--rice-text) !important;
     }
     /* Page normale quand la lune est coupée. Sans !important : un mail qui a son propre
