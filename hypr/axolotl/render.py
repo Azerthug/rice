@@ -75,10 +75,9 @@ def smile_char(ang):
 
 
 def frond_char(ang):
-    """plumes des branchies : traits doux"""
+    """plumes des branchies : traits pleins (des signes trop fins, vus de près, font un trou sombre)"""
     ang = np.asarray(ang) % 180
-    return np.select([(ang < 25) | (ang > 155), (ang >= 55) & (ang <= 125), ang > 90],
-                     [IDX["~"], IDX["'"], IDX["`"]], IDX[","])
+    return np.select([(ang < 25) | (ang > 155), ang < 65, ang < 115], [IDX["~"], IDX["/"], IDX["|"]], IDX["\\"])
 
 
 # ── Couleurs ─────────────────────────────────────────────────────────
