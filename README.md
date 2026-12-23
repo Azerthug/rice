@@ -169,7 +169,7 @@ Cachée par défaut, elle ne prend **aucune place** à l'écran.
 - **Toucher le bord haut** avec la souris, ou ouvrir le lanceur, montre la barre entière. Elle reste tant que la souris est dessus.
 - <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> la garde affichée.
 
-**Panneau rapide** (`hypr/quick/quick.py`) : un clic sur le son, la luminosité, le Wi-Fi ou le Bluetooth ouvre un panneau aux couleurs du thème, sur le bon onglet. Recliquer, cliquer à côté ou <kbd>Échap</kbd> le ferme.
+**Panneau rapide** (`hypr/quick/quick.py`) : un clic sur le son, la luminosité, le Wi-Fi ou le Bluetooth ouvre un panneau aux couleurs du thème, sur le bon onglet. Recliquer, cliquer à côté ou <kbd>Échap</kbd> le ferme. Dans l'onglet son, on choisit la sortie et le micro (haut-parleurs, prise jack, casque Bluetooth ; un casque appairé mais éteint se connecte d'un clic). Le volume appli par appli reste dans les réglages complets (pavucontrol).
 
 | Onglet | Ce qu'il fait |
 |---|---|

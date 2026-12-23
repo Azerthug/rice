@@ -195,6 +195,8 @@ class Son(Gtk.Box):
         self.add(self.mic)
         self.sources = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.add(self.sources)
+        self.add(label("Le son de chaque appli se règle dans les réglages complets.", "subtle", "small",
+                       wrap=True))
 
     def set_volume(self, target, v):
         run("wpctl", "set-volume", target, f"{v:.0f}%")
@@ -211,33 +213,66 @@ class Son(Gtk.Box):
             slider.icon.set_label(icons[muted])
             mark(slider, muted, "muted")
 
-    def devices(self, kind, box, icon, choose):
+    # noms lisibles des prises d'un appareil (pactl les donne en anglais)
+    PORTS = {"speaker": ("󰓃", "Haut-parleurs du PC"), "headphones": ("󰋋", "Casque (prise jack)"),
+             "hdmi": ("󰡁", "Écran (HDMI / USB-C)"), "internal-mic": ("󰍬", "Micro du PC"),
+             "headset-mic": ("󰋎", "Micro du casque (prise jack)"), "mic": ("󰍬", "Micro")}
+
+    def port_name(self, port, fallback):
+        for key, (icon, text) in self.PORTS.items():
+            if key in port["name"]:
+                return icon, text
+        return "󰓃", port.get("description") or fallback
+
+    def devices(self, kind, box):
+        """une ligne par appareil, et par prise quand il en a plusieurs (haut-parleurs, casque…)"""
         try:
             items = json.loads(read("pactl", "-f", "json", "list", kind) or "[]")
         except ValueError:
             items = []
-        default = read("pactl", "get-default-sink" if kind == "sinks" else "get-default-source")
-        items = [d for d in items if ".monitor" not in d["name"]]
+        out = kind == "sinks"
+        default = read("pactl", "get-default-sink" if out else "get-default-source")
         clear(box)
-        if len(items) < 2:          # un seul appareil : pas besoin de choisir
-            return
         for d in items:
             name = d["name"]
-            box.add(row_button(icon(name), d.get("description", name), None,
-                               lambda n=name: choose(n), active=name == default))
+            if ".monitor" in name:
+                continue
+            desc = d.get("description", name)
+            if "bluez" in name:              # casque ou enceinte Bluetooth
+                box.add(row_button("󰂰" if out else "󰋎", desc, "Bluetooth",
+                                   lambda n=name: self.choose(out, n), active=name == default))
+                continue
+            ports = [pt for pt in d.get("ports", []) if pt.get("availability") != "not available"]
+            if not ports:
+                box.add(row_button("󰓃" if out else "󰍬", desc, None,
+                                   lambda n=name: self.choose(out, n), active=name == default))
+            for pt in ports:
+                icon, text = self.port_name(pt, desc)
+                box.add(row_button(icon, text, None, lambda n=name, q=pt["name"]: self.choose(out, n, q),
+                                   active=name == default and pt["name"] == d.get("active_port")))
+        if out:                              # casques appairés mais pas connectés : un clic les connecte
+            for dev in Bluetooth.devices(None):
+                if dev["paired"] and not dev["connected"] and dev["icon"].startswith("audio"):
+                    box.add(row_button("󰂲", dev["name"], "Bluetooth · cliquer pour connecter",
+                                       lambda m=dev["mac"]: self.connect_bt(m)))
         box.show_all()
 
-    def choose(self, kind, name):
-        subprocess.run(["pactl", kind, name], timeout=2)
+    def choose(self, out, name, port=None):
+        what = "sink" if out else "source"
+        subprocess.run(["pactl", f"set-default-{what}", name], timeout=2)
+        if port:
+            subprocess.run(["pactl", f"set-{what}-port", name, port], timeout=2)
         self.refresh()
+
+    def connect_bt(self, mac):
+        # le son bascule tout seul sur le casque une fois connecté (WirePlumber)
+        run_then(["bluetoothctl", "connect", mac], lambda *_: GLib.timeout_add(1500, lambda: self.refresh() or False))
 
     def refresh(self):
         self.level("@DEFAULT_AUDIO_SINK@", self.out, ("󰕾", "󰖁"))
         self.level("@DEFAULT_AUDIO_SOURCE@", self.mic, ("󰍬", "󰍭"))
-        self.devices("sinks", self.sinks, lambda n: "󰋋" if "bluez" in n else "󰓃",
-                     lambda n: self.choose("set-default-sink", n))
-        self.devices("sources", self.sources, lambda n: "󰋎" if "bluez" in n else "󰍬",
-                     lambda n: self.choose("set-default-source", n))
+        self.devices("sinks", self.sinks)
+        self.devices("sources", self.sources)
 
 
 class Wifi(Gtk.Box):
