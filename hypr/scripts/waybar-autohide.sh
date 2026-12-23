@@ -65,6 +65,16 @@ set_bar() {
 }
 
 "$(dirname "$(readlink -f "$0")")/language.sh" apply      # translated bar texts
+# A panel opened from the bar (quick panel, music player) is open: the bar stays
+panel_open() {
+    local f pid
+    for f in "$RUN/rice-quick" "$RUN/rice-music"; do
+        pid="$(cut -d' ' -f1 "$f" 2>/dev/null)"           # the file is "PID [page]", no newline
+        [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && return 0
+    done
+    return 1
+}
+
 launch mini
 launch full
 exec {events}< <(exec 9>&-; exec socat -U - "UNIX-CONNECT:$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock")
@@ -100,7 +110,7 @@ while true; do
 
     if [ -e "$PIN" ]; then
         full=1
-    elif [ "$y" -le "$EDGE" ] || { [ $full = 1 ] && [ "$y" -le "$ZONE" ]; } || pidof -q fuzzel rofi; then
+    elif [ "$y" -le "$EDGE" ] || { [ $full = 1 ] && [ "$y" -le "$ZONE" ]; } || pidof -q fuzzel rofi || panel_open; then
         full=1; hide_at=$(( now + GRACE_MS ))
     elif [ "$now" -ge "$hide_at" ]; then
         full=0
