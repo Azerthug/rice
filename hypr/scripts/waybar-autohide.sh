@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Lance Waybar et ne l'affiche que quand il faut. Elle ne prend aucune place à l'écran.
+# Starts Waybar and only shows it when needed. It takes up no space on screen.
 #
-#   • rien à l'écran en temps normal
-#   • changement d'espace : la grille et le nom de la fenêtre, un court instant (mini.jsonc)
-#   • curseur au bord haut, ou lanceur ouvert : la barre entière (mini.jsonc + full.jsonc)
+#   • nothing on screen most of the time
+#   • workspace change: the grid and the window name, for a short moment (mini.jsonc)
+#   • cursor at the top edge, or launcher open: the whole bar (mini.jsonc + full.jsonc)
 #
-# Usage :
-#   waybar-autohide.sh        lance les barres et la surveillance (démarré par Hyprland)
-#   waybar-autohide.sh pin    épingle / désépingle la barre entière
+# Usage:
+#   waybar-autohide.sh        starts the bars and the watcher (started by Hyprland)
+#   waybar-autohide.sh pin    pins / unpins the whole bar
 #
-# Nécessite : socat. Les configs Waybar utilisent "on-sigusr1": "show", "on-sigusr2": "hide".
+# Needs: socat. The Waybar configs use "on-sigusr1": "show", "on-sigusr2": "hide".
+. "$(dirname "$(readlink -f "$0")")/../lib/i18n.sh"
 
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
 PIN="$RUN/waybar-pin"
@@ -17,23 +18,23 @@ PIN="$RUN/waybar-pin"
 if [ "${1:-}" = "pin" ]; then
     if [ -e "$PIN" ]; then
         rm -f "$PIN"
-        notify-send -t 1500 "Barre" "Auto-masquage activé"
+        notify-send -t 1500 "$(t "Bar")" "$(t "Auto-hide on")"
     else
         touch "$PIN"
-        notify-send -t 1500 "Barre" "Barre épinglée"
+        notify-send -t 1500 "$(t "Bar")" "$(t "Bar pinned")"
     fi
     exit 0
 fi
 
-# Une seule instance à la fois
+# One instance at a time
 exec 9>"$RUN/waybar-autohide.lock"
 flock -n 9 || exit 0
 
-EDGE="${EDGE:-1}"              # le curseur doit être à y <= EDGE pour montrer la barre
-ZONE="${ZONE:-56}"             # tant que y <= ZONE, elle reste (hauteur + marge)
-GRACE_MS="${GRACE_MS:-600}"    # délai avant de masquer quand le curseur s'éloigne
-REVEAL_MS="${REVEAL_MS:-1500}" # durée d'affichage de la grille après un changement d'espace
-TICK="${TICK:-0.15}"           # fréquence de surveillance (secondes)
+EDGE="${EDGE:-1}"              # the cursor must be at y <= EDGE to show the bar
+ZONE="${ZONE:-56}"             # while y <= ZONE, it stays (height + margin)
+GRACE_MS="${GRACE_MS:-600}"    # delay before hiding when the cursor moves away
+REVEAL_MS="${REVEAL_MS:-1500}" # how long the grid shows after a workspace change
+TICK="${TICK:-0.15}"           # how often to check (seconds)
 
 declare -A pid shown asserted
 
@@ -44,7 +45,7 @@ launch() {
     asserted[$1]=0
 }
 
-# Un signal reçu avant que Waybar soit prête la tuerait : on vérifie qu'elle les gère
+# A signal received before Waybar is ready would kill it: check that it handles them
 ready() {
     local key value
     while read -r key value; do
@@ -53,7 +54,7 @@ ready() {
     return 1
 }
 
-# Montre (1) ou cache (0) une barre ; l'ordre est répété toutes les 3 s par sécurité
+# Shows (1) or hides (0) a bar; the order is repeated every 3 s to be safe
 set_bar() {
     kill -0 "${pid[$1]}" 2>/dev/null || { sleep 1; launch "$1"; }
     [ "$2" != "${shown[$1]}" ] || [ $(( now - asserted[$1] )) -gt 3000 ] || return
@@ -63,6 +64,7 @@ set_bar() {
     asserted[$1]=$now
 }
 
+"$(dirname "$(readlink -f "$0")")/language.sh" apply      # translated bar texts
 launch mini
 launch full
 exec {events}< <(exec 9>&-; exec socat -U - "UNIX-CONNECT:$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock")
@@ -75,7 +77,7 @@ hide_at=0
 reveal_until=0
 
 while true; do
-    # Attend un événement de Hyprland, au plus TICK secondes, puis lit ceux qui suivent
+    # Waits for a Hyprland event, at most TICK seconds, then reads the ones that follow
     moved=0
     wait_for="$TICK"
     while true; do
@@ -85,13 +87,13 @@ while true; do
         case "$line" in "workspacev2>>"*) moved=1 ;; esac
         wait_for=0.005
     done
-    [ $rc -gt 128 ] || exit 0          # Hyprland s'est arrêté
+    [ $rc -gt 128 ] || exit 0          # Hyprland has stopped
 
     t="${EPOCHREALTIME/[.,]/}"
     now=$(( t / 1000 ))
     [ $moved = 1 ] && reveal_until=$(( now + REVEAL_MS ))
 
-    pos="$(hyprctl cursorpos 2>/dev/null)"      # « x, y »
+    pos="$(hyprctl cursorpos 2>/dev/null)"      # "x, y"
     y="${pos##*, }"
     y="${y%%.*}"
     case "$y" in ''|*[!0-9-]*) y=9999 ;; esac

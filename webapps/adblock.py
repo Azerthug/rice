@@ -1,9 +1,9 @@
-"""Bloqueur de pubs et de pistage pour les web apps (moteur WebKit).
+"""Ad and tracker blocker for the web apps (WebKit engine).
 
-1. Liste de serveurs de pub de Peter Lowe (pgl.yoyo.org, ~3 500 domaines),
-   téléchargée sur ce PC puis rafraîchie chaque semaine. Elle n'est pas dans le repo.
-2. Pour YouTube, dont les pubs viennent de ses propres serveurs : youtube.css
-   masque les encarts, youtube.js saute les pubs vidéo.
+1. Peter Lowe's list of ad servers (pgl.yoyo.org, ~3,500 domains), downloaded
+   on this PC then refreshed every week. It is not in the repo.
+2. For YouTube, whose ads come from its own servers: youtube.css hides the
+   banners, youtube.js skips video ads.
 """
 import hashlib
 import json
@@ -27,8 +27,8 @@ def download():
     with urllib.request.urlopen(LIST_URL, timeout=15) as r:
         text = r.read().decode()
     domains = [d.strip() for d in text.splitlines() if d.strip() and not d.startswith("#")]
-    if len(domains) < 500:            # page d'erreur plutôt qu'une liste : on garde l'ancienne
-        raise ValueError("liste incomplète")
+    if len(domains) < 500:            # an error page rather than a list: keep the old one
+        raise ValueError("incomplete list")
     STORE.mkdir(parents=True, exist_ok=True)
     tmp = LIST.with_suffix(".tmp")
     tmp.write_text("\n".join(domains) + "\n")
@@ -36,14 +36,14 @@ def download():
 
 
 def refresh():
-    """télécharge la liste si elle manque (en attendant) ou si elle a plus d'une semaine (en fond)"""
+    """downloads the list if it is missing (waiting for it) or older than a week (in the background)"""
     if not LIST.exists():
         try:
             download()
         except Exception:
             return
     elif time.time() - LIST.stat().st_mtime > WEEK:
-        threading.Thread(target=lambda: _quiet(download), daemon=True).start()   # servira au prochain lancement
+        threading.Thread(target=lambda: _quiet(download), daemon=True).start()   # used at the next launch
 
 
 def _quiet(fn):
@@ -54,7 +54,7 @@ def _quiet(fn):
 
 
 def rules(domains):
-    """règles au format des bloqueurs Safari/WebKit : une par domaine, sous-domaines compris"""
+    """rules in the Safari/WebKit blocker format: one per domain, subdomains included"""
     return json.dumps([
         {"trigger": {"url-filter": r"^[^:]+://+([^:/]+\.)?" + d.replace(".", r"\.") + r"[:/]"},
          "action": {"type": "block"}}
@@ -63,7 +63,7 @@ def rules(domains):
 
 
 def setup(view, then):
-    """installe le bloqueur sur la vue, puis appelle then() (même s'il échoue)"""
+    """installs the blocker on the view, then calls then() (even if it fails)"""
     manager = view.get_user_content_manager()
     manager.add_style_sheet(WebKit.UserStyleSheet.new(
         (HERE / "youtube.css").read_text(), WebKit.UserContentInjectedFrames.ALL_FRAMES,
@@ -77,7 +77,7 @@ def setup(view, then):
         then()
         return
     source = LIST.read_bytes()
-    ident = "pubs-" + hashlib.sha1(source).hexdigest()[:12]    # recompile seulement si la liste change
+    ident = "ads-" + hashlib.sha1(source).hexdigest()[:12]    # recompiles only when the list changes
     store = WebKit.UserContentFilterStore.new(str(STORE / "compile"))
     done = {"called": False}
 
@@ -97,9 +97,9 @@ def setup(view, then):
     def loaded(s, result):
         try:
             finish(s.load_finish(result))
-        except GLib.Error:            # pas encore compilée : on la compile une fois
+        except GLib.Error:            # not compiled yet: compile it once
             domains = source.decode().split()
             s.save(ident, GLib.Bytes.new(rules(domains).encode()), None, saved)
 
     store.load(ident, None, loaded)
-    GLib.timeout_add(5000, lambda: finish() and False)     # au pire, la page s'ouvre sans bloqueur
+    GLib.timeout_add(5000, lambda: finish() and False)     # worst case, the page opens without the blocker

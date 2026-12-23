@@ -1,14 +1,14 @@
-/* Transition de fond d'écran : le nouveau fond s'ouvre comme une bulle de savon,
- * par-dessus l'ancien (qui continue de bouger), depuis la position du curseur.
+/* Wallpaper transition: the new wallpaper opens like a soap bubble,
+ * over the old one (which keeps moving), from the cursor position.
  *
- *   bulle IMAGE.rgba LARGEUR HAUTEUR R G B [ÉCRAN X Y]
+ *   bubble IMAGE.rgba WIDTH HEIGHT R G B [SCREEN X Y]
  *
- * IMAGE.rgba : pixels bruts (magick … rgba:FICHIER). R G B : couleur du reflet (0-255).
- * ÉCRAN X Y : la bulle part de (X, Y) sur cet écran, en fraction de sa taille ; sinon du centre.
+ * IMAGE.rgba: raw pixels (magick … rgba:FILE). R G B: highlight color (0-255).
+ * SCREEN X Y: the bubble starts from (X, Y) on that screen, as a fraction of its size; else the center.
  *
- * Affiche « covered » quand le nouveau fond recouvre tout l'écran, puis attend que
- * l'entrée standard soit fermée (le vrai fond est alors en place) pour s'effacer.
- * Compilé par build.sh, lancé par scripts/wallpaper.sh.
+ * Prints "covered" when the new wallpaper covers the whole screen, then waits until
+ * standard input is closed (the real wallpaper is then in place) to fade out.
+ * Built by build.sh, started by scripts/wallpaper.sh.
  */
 #define _GNU_SOURCE
 #include <EGL/egl.h>
@@ -26,9 +26,9 @@
 #include "viewporter-client-protocol.h"
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
 
-#define REVEAL 1.3      /* durée de l'ouverture (s) */
-#define FADE   0.35     /* durée de l'effacement final (s) */
-#define WAIT   10.0     /* au plus, attente du vrai fond (s) */
+#define REVEAL 1.3      /* opening duration (s) */
+#define FADE   0.35     /* final fade duration (s) */
+#define WAIT   10.0     /* longest wait for the real wallpaper (s) */
 #define MAXOUT 8
 
 struct out {
@@ -67,7 +67,7 @@ static double now(void)
     return ts.tv_sec + ts.tv_nsec / 1e9;
 }
 
-/* ── Dessin ───────────────────────────────────── */
+/* ── Drawing ──────────────────────────────────── */
 static const char *VS =
     "attribute vec2 p; varying vec2 uv;\n"
     "void main() { uv = vec2(p.x, -p.y) * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }\n";
@@ -79,7 +79,7 @@ static const char *FS =
     "uniform vec2 res, org;\n"
     "uniform float t, alpha, img_aspect;\n"
     "uniform vec3 rim;\n"
-    "vec3 pick(vec2 q) {\n"                         /* image recadrée pour couvrir l'écran */
+    "vec3 pick(vec2 q) {\n"                         /* image cropped to cover the screen */
     "    vec2 c = q / res - 0.5;\n"
     "    float a = res.x / res.y;\n"
     "    if (a > img_aspect) c.y *= img_aspect / a; else c.x *= a / img_aspect;\n"
@@ -93,14 +93,14 @@ static const char *FS =
     "    float R = e * (length(max(o, res - o)) + 90.0);\n"
     "    float a = atan(dv.y, dv.x);\n"
     "    float wob = (sin(a * 5.0 + t * 7.0) * 7.0 + sin(a * 3.0 - t * 5.0) * 5.0) * min(1.0, R / 150.0) * k;\n"
-    "    float edge = R + wob - d;\n"                  /* > 0 : dans la bulle */
+    "    float edge = R + wob - d;\n"                  /* > 0: inside the bubble */
     "    float mask = smoothstep(-1.0, 1.0, edge);\n"
     "    vec2 dir = d > 0.0 ? dv / d : vec2(0.0);\n"
-    "    float lens = exp(-max(edge, 0.0) / 45.0) * k;\n"   /* bord bombé, comme une loupe */
+    "    float lens = exp(-max(edge, 0.0) / 45.0) * k;\n"   /* bulging edge, like a magnifier */
     "    vec3 col = pick(o + dv * (1.0 - 0.06 * k) - dir * lens * 28.0);\n"
     "    float band = exp(-pow(edge / 5.0, 2.0)) * (1.0 - smoothstep(0.8, 1.0, e));\n"
     "    vec3 iri = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + a / 3.1416 + t * 0.8));\n"
-    "    vec3 ring = mix(rim, iri, 0.4) * band * 0.9;\n"    /* reflets irisés du film de savon */
+    "    vec3 ring = mix(rim, iri, 0.4) * band * 0.9;\n"    /* iridescent soap-film reflections */
     "    float shine = pow(max(dot(dir, vec2(-0.707)), 0.0), 6.0) * exp(-pow((edge - 16.0) / 9.0, 2.0)) * 0.5 * k;\n"
     "    float glow = exp(-max(-edge, 0.0) / 30.0) * (1.0 - mask) * 0.25 * k;\n"
     "    gl_FragColor = vec4(col * mask + ring + shine + rim * glow,\n"
@@ -117,7 +117,7 @@ static GLuint shader(GLenum type, const char *src)
     if (!ok) {
         char log[2048];
         glGetShaderInfoLog(s, sizeof log, NULL, log);
-        fprintf(stderr, "bulle : shader : %s\n", log);
+        fprintf(stderr, "bubble: shader: %s\n", log);
         exit(1);
     }
     return s;
@@ -173,7 +173,7 @@ static void draw(struct out *o)
 
     if (alpha <= 0)
         o->gone = 1;
-    else if (t < 1 || fade_at >= 0) {           /* image suivante, au rythme de l'écran */
+    else if (t < 1 || fade_at >= 0) {           /* next frame, at the screen's pace */
         o->frame = wl_surface_frame(o->surf);
         o->frame_asked = n;
         wl_callback_add_listener(o->frame, &frame_listener, o);
@@ -197,7 +197,7 @@ static void layer_configure(void *data, struct zwlr_layer_surface_v1 *l, uint32_
     zwlr_layer_surface_v1_ack_configure(l, serial);
     o->w = w;
     o->h = h;
-    /* tampon à la vraie définition de l'écran (mise à l'échelle 1.25 comprise) */
+    /* buffer at the screen's real resolution (1.25 scaling included) */
     o->bw = o->mode_w ? o->mode_w : (int)w * o->scale;
     o->bh = o->mode_h ? o->mode_h : (int)h * o->scale;
     if (o->transform & 1) {
@@ -265,7 +265,7 @@ static const struct wl_registry_listener reg_listener = { global, global_remove 
 int main(int argc, char **argv)
 {
     if (argc != 7 && argc != 10) {
-        fprintf(stderr, "usage : bulle IMAGE.rgba LARGEUR HAUTEUR R G B [ÉCRAN X Y]\n");
+        fprintf(stderr, "usage: bubble IMAGE.rgba WIDTH HEIGHT R G B [SCREEN X Y]\n");
         return 2;
     }
     img_w = atoi(argv[2]);
@@ -276,7 +276,7 @@ int main(int argc, char **argv)
     FILE *f = fopen(argv[1], "rb");
     pixels = malloc(size);
     if (img_w <= 0 || img_h <= 0 || !f || !pixels || fread(pixels, 1, size, f) != size) {
-        fprintf(stderr, "bulle : image illisible\n");
+        fprintf(stderr, "bubble: unreadable image\n");
         return 1;
     }
     fclose(f);
@@ -287,9 +287,9 @@ int main(int argc, char **argv)
     struct wl_registry *reg = wl_display_get_registry(display);
     wl_registry_add_listener(reg, &reg_listener, NULL);
     wl_display_roundtrip(display);
-    wl_display_roundtrip(display);              /* noms et définitions des écrans */
+    wl_display_roundtrip(display);              /* screen names and resolutions */
     if (!compositor || !shell || !viewporter || !nout) {
-        fprintf(stderr, "bulle : protocoles Wayland manquants\n");
+        fprintf(stderr, "bubble: missing Wayland protocols\n");
         return 1;
     }
 
@@ -302,7 +302,7 @@ int main(int argc, char **argv)
     const EGLint xattr[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
     if (!eglChooseConfig(dpy, cattr, &cfg, 1, &n) || n < 1 ||
         !(ctx = eglCreateContext(dpy, cfg, EGL_NO_CONTEXT, xattr))) {
-        fprintf(stderr, "bulle : OpenGL indisponible\n");
+        fprintf(stderr, "bubble: OpenGL unavailable\n");
         return 1;
     }
 
@@ -314,9 +314,9 @@ int main(int argc, char **argv)
             o->oy = atof(argv[9]);
         }
         o->surf = wl_compositor_create_surface(compositor);
-        wl_surface_set_input_region(o->surf, empty);     /* les clics passent au travers */
+        wl_surface_set_input_region(o->surf, empty);     /* clicks go through */
         o->vp = wp_viewporter_get_viewport(viewporter, o->surf);
-        /* couche « bottom » : au-dessus du fond actuel, sous les fenêtres */
+        /* "bottom" layer: above the current wallpaper, under the windows */
         o->layer = zwlr_layer_shell_v1_get_layer_surface(shell, o->surf, o->wl,
                                                          ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, "rice-transition");
         zwlr_layer_surface_v1_set_anchor(o->layer, 15);
@@ -341,7 +341,7 @@ int main(int argc, char **argv)
         wl_display_dispatch_pending(display);
 
         double t = now();
-        if (fds[1].fd >= 0 && fds[1].revents) {    /* entrée fermée : le vrai fond est là */
+        if (fds[1].fd >= 0 && fds[1].revents) {    /* input closed: the real wallpaper is there */
             char buf[64];
             if (read(0, buf, sizeof buf) <= 0)
                 fds[1].fd = -1;
@@ -352,7 +352,7 @@ int main(int argc, char **argv)
         int all_covered = 1, all_gone = 1;
         for (int i = 0; i < nout; i++) {
             struct out *o = &outs[i];
-            /* écran caché (plein écran…) : Hyprland n'envoie plus d'images, on dessine quand même */
+            /* hidden screen (fullscreen…): Hyprland stops sending frames, draw anyway */
             if (o->ready && !o->gone && (o->frame ? t - o->frame_asked > 0.1 : fade_at >= 0)) {
                 if (o->frame)
                     wl_callback_destroy(o->frame);

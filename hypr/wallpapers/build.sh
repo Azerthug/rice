@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Crée les fonds d'écran statiques du rice dans ~/Pictures/Wallpapers/static.
-# Nécessite : python, ttf-jetbrains-mono-nerd.   Un seul : build.sh lune
+# Creates the rice's static wallpapers in ~/Pictures/Wallpapers/static.
+# Needs: python, ttf-jetbrains-mono-nerd.   Just one: build.sh moon
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -1,6 +1,6 @@
-// Saute les pubs vidéo de YouTube : dès qu'une pub démarre, elle est coupée,
-// avancée jusqu'à sa fin, et le bouton « Ignorer » est cliqué s'il apparaît.
-// Tous les lecteurs sont surveillés (la page d'accueil en cache un pour les aperçus).
+// Skips YouTube video ads: as soon as an ad starts, it is muted, fast-forwarded
+// to its end, and the "Skip" button is clicked if it appears.
+// Every player is watched (the home page hides one for previews).
 (() => {
     setInterval(() => {
         for (const player of document.querySelectorAll(".html5-video-player")) {
@@ -12,7 +12,7 @@
                 player.querySelectorAll(".ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern")
                     .forEach((b) => b.click());
             } else if (video.dataset.riceMuted) {
-                video.muted = false;            // la vidéo reprend avec le son
+                video.muted = false;            // the video resumes with sound
                 delete video.dataset.riceMuted;
             }
         }

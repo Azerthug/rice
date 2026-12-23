@@ -1,10 +1,10 @@
-/* Applis GTK4 / libadwaita (Fichiers, etc.). Les couleurs viennent de scripts/theme.sh,
-   qui les ajoute à la suite de ce fichier dans ~/.local/state/rice/gtk4.css. */
+/* GTK4 / libadwaita apps (Files, etc.). The colors come from scripts/theme.sh,
+   which appends them after this file in ~/.local/state/rice/gtk4.css. */
 
-/* ── Fichiers (Nautilus) : fond translucide, une seule surface ── */
+/* ── Files (Nautilus): translucent background, a single surface ── */
 window.nautilus-window {
     background-color: alpha(var(--rice-base), 0.86);
-    backdrop-filter: blur(24px);      /* GTK demande le flou à Hyprland */
+    backdrop-filter: blur(24px);      /* GTK asks Hyprland for the blur */
     --view-bg-color: transparent;
     --headerbar-bg-color: transparent;
     --headerbar-backdrop-color: transparent;
@@ -14,18 +14,18 @@ window.nautilus-window {
     --headerbar-shade-color: transparent;
 }
 
-/* Barre latérale en pilules, comme Waybar */
+/* Sidebar as pills, like Waybar */
 window.nautilus-window .navigation-sidebar row { border-radius: 12px; }
 window.nautilus-window .navigation-sidebar row:selected {
     background: var(--rice-accent);
     color: var(--rice-base);
 }
 
-/* Chemin et boutons arrondis */
+/* Rounded path bar and buttons */
 window.nautilus-window headerbar button,
 window.nautilus-window headerbar entry { border-radius: 12px; }
 
-/* Fichiers sélectionnés : contour doux plutôt qu'un gros aplat */
+/* Selected files: a soft outline rather than a big flat block */
 window.nautilus-window gridview > child { border-radius: 16px; }
 window.nautilus-window gridview > child:selected {
     background: alpha(var(--rice-accent), 0.20);

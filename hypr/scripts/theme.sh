@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Applique les couleurs à tout le rice (Hyprland, Waybar, kitty, fuzzel, mako, hyprlock, rofi).
+# Applies the colors to the whole rice (Hyprland, Waybar, kitty, fuzzel, mako, hyprlock, rofi).
 #
-#   theme.sh auto        couleurs tirées du fond d'écran (change avec lui)
-#   theme.sh bubblegum   palette fixe, assortie au Framework 12 Bubblegum
-#   theme.sh apply       réapplique le thème choisi
+#   theme.sh auto        colors taken from the wallpaper (change with it)
+#   theme.sh bubblegum   fixed palette, matching the Framework 12 Bubblegum
+#   theme.sh apply       applies the chosen theme again
 #
-# Les fichiers de couleurs sont écrits dans ~/.local/state/rice : ne pas les modifier à la main.
+# The color files are written to ~/.local/state/rice: don't edit them by hand.
 set -uo pipefail
+. "$(dirname "$(readlink -f "$0")")/../lib/i18n.sh"
 
 STATE="$HOME/.local/state/rice"
 mkdir -p "$STATE"
@@ -17,7 +18,7 @@ flock 8
 want="${1:-apply}"
 [ "$want" = apply ] && want="$(cat "$STATE/theme" 2>/dev/null || echo auto)"
 
-# Couleurs communes aux deux thèmes (terminal, états de la batterie…)
+# Colors shared by both themes (terminal, battery states…)
 green="a9d8b0"; gold="ffd8a0"; blue="a3c4f3"; cyan="a8dcec"
 
 case "$want" in
@@ -32,13 +33,13 @@ case "$want" in
                 .on_surface_variant, .on_surface, .primary, .tertiary, .error]
                 | map(.dark.color | ltrimstr("#")) | join(" ")' <<<"$json" 2>/dev/null)
         if [ -z "${love:-}" ]; then
-            notify-send "Thème" "Impossible d'extraire les couleurs du fond d'écran"
+            notify-send "$(t "Theme")" "$(t "Could not extract the colors from the wallpaper")"
             exit 1
         fi ;;
     *) echo "Usage : $0 auto|bubblegum|apply" >&2; exit 1 ;;
 esac
 
-# ── Fichiers de couleurs ─────────────────────────
+# ── Color files ──────────────────────────────────
 cat > "$STATE/colors.sh" <<EOF
 base=$base surface=$surface overlay=$overlay muted=$muted subtle=$subtle
 text=$text accent=$accent accent2=$accent2 love=$love gold=$gold cyan=$cyan
@@ -48,8 +49,8 @@ cat > "$STATE/colors.lua" <<EOF
 return { accent = "rgba(${accent}ff)", accent2 = "rgba(${accent2}ff)", inactive = "rgba(${overlay}ff)" }
 EOF
 
-# Remplacé d'un coup (mv) : Waybar recharge dès que le fichier change et ne doit
-# jamais le lire à moitié écrit, sinon elle perd tout son style.
+# Replaced in one go (mv): Waybar reloads as soon as the file changes and must
+# never read it half-written, or it loses all its style.
 cat > "$STATE/waybar.css.tmp" <<EOF
 @define-color base    #$base;
 @define-color surface #$surface;
@@ -67,7 +68,7 @@ mv "$STATE/waybar.css.tmp" "$STATE/waybar.css"
 cat > "$STATE/kitty.conf" <<EOF
 foreground #$text
 background #$base
-# les cases peintes exactement de la couleur du fond restent transparentes (voir kitty/rice.bash)
+# cells painted exactly in the background color stay transparent (see kitty/rice.bash)
 transparent_background_colors #$base@0.92
 selection_foreground #$text
 selection_background #$overlay
@@ -123,6 +124,7 @@ cat > "$STATE/hyprlock.conf" <<EOF
 \$subtle = rgba(${subtle}ff)
 \$accent = rgba(${accent}ff)
 \$surface = rgba(${surface}ff)
+\$password = $(t "Password…")
 EOF
 
 cat > "$STATE/rofi.rasi" <<EOF
@@ -137,10 +139,10 @@ cat > "$STATE/rofi.rasi" <<EOF
 element-text { highlight: bold #$accent2; }
 EOF
 
-# Config GTK réservée à Squeekboard (voir osk.sh), pour ne pas toucher aux autres applis
+# GTK config for Squeekboard only (see osk.sh), so other apps are untouched
 mkdir -p "$STATE/osk/gtk-3.0"
 cat > "$STATE/osk/gtk-3.0/gtk.css" <<EOF
-/* Pas de bande de fond : chaque touche est un îlot, comme dans Waybar */
+/* No background strip: each key is an island, like in Waybar */
 window, sq_view { background-color: transparent; color: #$text; }
 sq_view sq_button { background: #$overlay; color: #$text; border: none; border-radius: 12px; margin: 3px; }
 sq_view sq_button.change-view, sq_view sq_button.change-view-2, sq_view sq_button.change-view-3,
@@ -150,8 +152,8 @@ sq_view sq_button:active, sq_view sq_button.latched, sq_view sq_button.locked { 
 sq_view #Return { background: #$accent; color: #$base; }
 EOF
 
-# Applis GTK4 (Fichiers…) : le style est dans gtk/style.css, les couleurs ici.
-# Une appli déjà ouverte garde les anciennes couleurs jusqu'à sa prochaine ouverture.
+# GTK4 apps (Files…): the style is in gtk/style.css, the colors here.
+# An app that is already open keeps the old colors until it is opened again.
 DOTS="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 {
     cat "$DOTS/gtk/style.css"
@@ -176,11 +178,11 @@ EOF
 } > "$STATE/gtk4.css"
 gtk4="$HOME/.config/gtk-4.0/gtk.css"
 mkdir -p "${gtk4%/*}"
-[ -e "$gtk4" ] || ln -sf "$STATE/gtk4.css" "$gtk4"      # ne remplace pas un style déjà présent
+[ -e "$gtk4" ] || ln -sf "$STATE/gtk4.css" "$gtk4"      # doesn't replace a style that is already there
 
-# Dossiers à la couleur du thème : ceux d'Adwaita, avec leurs cinq bleus remplacés.
-# Le nom contient la couleur, pour que les applis ouvertes voient le changement.
-mix() {  # couleur1 couleur2 part de la première (%)
+# Folders in the theme color: Adwaita's, with their five blues replaced.
+# The name contains the color, so that open apps notice the change.
+mix() {  # color1 color2 share of the first one (%)
     local i out="#"
     for i in 0 2 4; do
         out+="$(printf %02x $(( (0x${1:i:2} * $3 + 0x${2:i:2} * (100 - $3)) / 100 )))"
@@ -203,7 +205,7 @@ if [ -d "$places" ]; then
         cat > "$icons/$name/index.theme" <<EOF
 [Icon Theme]
 Name=$name
-Comment=Dossiers aux couleurs du rice (généré par theme.sh)
+Comment=Folders in the rice colors (generated by theme.sh)
 Inherits=Adwaita,hicolor
 Directories=scalable/places
 
@@ -216,21 +218,21 @@ MaxSize=512
 EOF
     fi
     gsettings set org.gnome.desktop.interface icon-theme "$name" 2>/dev/null
-    for old in "$icons"/Rice-??????; do      # anciennes couleurs
+    for old in "$icons"/Rice-??????; do      # old colors
         [ "$old" = "$icons/$name" ] || [ ! -f "$old/index.theme" ] || rm -r "$old"
     done
 fi
 
-"$DOTS/zen/apply.sh"      # navigateur : couleurs visibles à son prochain lancement
-"$DOTS/thunderbird/apply.sh"      # mails : couleurs visibles à son prochain lancement
+"$DOTS/zen/apply.sh"      # browser: colors show up the next time it starts
+"$DOTS/thunderbird/apply.sh"      # mail: colors show up the next time it starts
 
 echo "$want" > "$STATE/theme"
 
-# ── Application en direct ────────────────────────
-# (eval plutôt que reload, pour ne pas annuler la rotation de l'écran)
-"$DOTS/hypr/scripts/app-icons.py" >/dev/null   # icônes du lanceur recolorées
+# ── Live update ──────────────────────────────────
+# (eval rather than reload, so the screen rotation isn't undone)
+"$DOTS/hypr/scripts/app-icons.py" >/dev/null   # launcher icons recolored
 
-# Waybar recharge son style tout seul ; fuzzel, rofi et hyprlock lisent les couleurs au lancement.
+# Waybar reloads its style by itself; fuzzel, rofi and hyprlock read the colors when they start.
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl eval "hl.config({ general = { col = {
         active_border = { colors = { \"rgba(${accent}ff)\", \"rgba(${accent2}ff)\" }, angle = 45 },

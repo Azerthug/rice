@@ -1,4 +1,4 @@
-/* Lanceur SUPER + Espace. Couleurs : theme.sh ; icônes recolorées : hypr/scripts/app-icons.py. */
+/* SUPER + Space launcher. Colors: theme.sh; recolored icons: hypr/scripts/app-icons.py. */
 @import "~/.local/state/rice/rofi.rasi"
 
 configuration {
@@ -24,7 +24,7 @@ prompt { text-color: @accent; }
 entry { placeholder: ""; cursor-color: @accent; }
 
 listview { lines: 10; columns: 1; fixed-height: true; spacing: 2px; scrollbar: false; }
-/* le texte d'abord, l'icône ensuite : elle se retrouve tout à droite */
+/* text first, icon second: it ends up on the far right */
 element { children: [ element-text, element-icon ]; padding: 5px 10px; spacing: 10px; border-radius: 10px; cursor: pointer; }
 element selected { background-color: @overlay; }
 element-text { expand: true; vertical-align: 0.5; text-color: inherit; }

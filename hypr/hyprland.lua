@@ -1,6 +1,6 @@
 -- ───────────────────────────────────────────────
---  Hyprland rice (Lua) pour Framework Laptop 12
---  Couleurs : scripts/theme.sh (SUPER + W)
+--  Hyprland rice (Lua) for the Framework Laptop 12
+--  Colors: scripts/theme.sh (SUPER + W)
 -- ───────────────────────────────────────────────
 
 local terminal = "kitty"
@@ -10,17 +10,17 @@ local browser  = "flatpak run app.zen_browser.zen"
 local scripts  = "~/.config/hypr/scripts"
 local mainMod  = "SUPER"
 
--- ── Couleurs du thème ──────────────────────────
--- Écrites par theme.sh ; valeurs Bubblegum si le fichier n'existe pas encore.
+-- ── Theme colors ───────────────────────────────
+-- Written by theme.sh; Bubblegum values if the file doesn't exist yet.
 local ok, colors = pcall(dofile, os.getenv("HOME") .. "/.local/state/rice/colors.lua")
 if not ok or type(colors) ~= "table" then
     colors = { accent = "rgba(ffbddbff)", accent2 = "rgba(cdb9f5ff)", inactive = "rgba(3f2e39ff)" }
 end
 
--- ── Écran ──────────────────────────────────────
--- FW12 : 1920x1200 sur 12,2". Échelle 1.25 = confortable.
--- rice_rotate(n) tourne l'écran, le tactile et le stylet ensemble (0, 1, 2, 3 = quarts de tour).
--- Appelée aussi par scripts/autorotate.sh.
+-- ── Screen ─────────────────────────────────────
+-- FW12: 1920x1200 on 12.2". Scale 1.25 = comfortable.
+-- rice_rotate(n) rotates the screen, touch and stylus together (0, 1, 2, 3 = quarter turns).
+-- Also called by scripts/autorotate.sh.
 function rice_rotate(n)
     hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.25, transform = n })
     hl.config({ input = {
@@ -29,7 +29,7 @@ function rice_rotate(n)
     } })
 end
 
--- En mode tablette, on garde la rotation en cours quand la config est rechargée
+-- In tablet mode, keep the current rotation when the config is reloaded
 local run = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
 local function read_state(name)
     local f = io.open(run .. "/" .. name, "r")
@@ -39,11 +39,11 @@ local function read_state(name)
     return s
 end
 local tablet = read_state("rice-tablet") ~= nil
--- Mode stylet : le tactile reste coupé après un rechargement
+-- Stylus mode: touch stays off after a reload
 hl.config({ input = { touchdevice = { enabled = not (tablet and read_state("rice-stylus") ~= nil) } } })
 rice_rotate(tablet and tonumber(read_state("rice-rotation") or "") or 0)
 
--- ── Variables d'environnement ──────────────────
+-- ── Environment variables ──────────────────────
 hl.env("XCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
@@ -51,22 +51,22 @@ hl.env("XDG_CURRENT_DESKTOP", "Hyprland", true)
 
 -- ── Autostart ──────────────────────────────────
 hl.on("hyprland.start", function()
-    hl.exec_cmd(scripts .. "/waybar-autohide.sh")      -- lance aussi Waybar
-    hl.exec_cmd(scripts .. "/power-key.sh")            -- le bouton d'alimentation passe par les réglages plus bas
+    hl.exec_cmd(scripts .. "/waybar-autohide.sh")      -- also starts Waybar
+    hl.exec_cmd(scripts .. "/power-key.sh")            -- the power button goes through the settings below
     hl.exec_cmd("mako")
-    hl.exec_cmd("systemctl --user start hyprpolkitagent")  -- fenêtres de mot de passe admin
+    hl.exec_cmd("systemctl --user start hyprpolkitagent")  -- admin password windows
     hl.exec_cmd("hypridle")
     hl.exec_cmd(scripts .. "/wallpaper.sh restore")
-    hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/heart/withings.py watch")   -- pouls ScanWatch → fond qui bat
+    hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/heart/withings.py watch")   -- ScanWatch pulse → beating wallpaper
     hl.exec_cmd("nm-applet --indicator")
-    hl.exec_cmd("blueman-applet")      -- appairage et notifications Bluetooth (icône dans la barre)
+    hl.exec_cmd("blueman-applet")      -- Bluetooth pairing and notifications (icon in the bar)
     hl.exec_cmd(scripts .. "/tablet.sh sync")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     hl.exec_cmd(scripts .. "/autorotate.sh")
 end)
 
--- ── Apparence et comportement ──────────────────
+-- ── Look and behavior ──────────────────────────
 hl.config({
     general = {
         gaps_in = 5,
@@ -118,19 +118,19 @@ hl.animation({ leaf = "fade",       enabled = true, speed = 5, bezier = "ease" }
 hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "ease" })
 hl.animation({ leaf = "border",     enabled = true, speed = 8, bezier = "ease" })
 
--- Barre Waybar : apparition douce, en glissement depuis le haut
+-- Waybar: soft appearance, sliding in from the top
 hl.curve("bar", { type = "bezier", points = { {0.22, 1.0}, {0.36, 1.0} } })
 hl.animation({ leaf = "layersIn",  enabled = true, speed = 3, bezier = "bar" })
 hl.animation({ leaf = "layersOut", enabled = true, speed = 2, bezier = "bar" })
 hl.layer_rule({ name = "waybar-anim", match = { namespace = "^(mini|full)$" }, animation = "slide top" })
--- Transition de fond d'écran : elle s'anime elle-même
-hl.layer_rule({ name = "bulle", match = { namespace = "^(rice-transition|hyprpaper|mpvpaper)$" }, no_anim = true })
+-- Wallpaper transition: it animates itself
+hl.layer_rule({ name = "bubble", match = { namespace = "^(rice-transition|hyprpaper|mpvpaper)$" }, no_anim = true })
 
--- ── Gestes tactiles ────────────────────────────
--- 3 doigts horizontalement : changer d'espace de travail
+-- ── Touch gestures ─────────────────────────────
+-- 3 fingers horizontally: change workspace
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
--- ── Raccourcis : applis ────────────────────────
+-- ── Shortcuts: apps ────────────────────────────
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + space",  hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(files))
@@ -142,7 +142,7 @@ hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd(scripts .. "/powermenu.sh"))
 hl.bind(mainMod .. " + SHIFT + V",
     hl.dsp.exec_cmd("cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"))
 
--- ── Raccourcis : fenêtres ──────────────────────
+-- ── Shortcuts: windows ─────────────────────────
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
@@ -154,20 +154,20 @@ hl.bind(mainMod .. " + CTRL + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + CTRL + right", hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + CTRL + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + CTRL + down",  hl.dsp.focus({ direction = "down" }))
--- Même chose avec Alt, plus facile à atteindre
+-- Same thing with Alt, easier to reach
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(mainMod .. " + ALT + " .. dir, hl.dsp.focus({ direction = dir }))
 end
 
--- Déplacer la fenêtre
+-- Move the window
 hl.bind(mainMod .. " + CTRL + SHIFT + left",  hl.dsp.window.move({ direction = "left" }))
 hl.bind(mainMod .. " + CTRL + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
 hl.bind(mainMod .. " + CTRL + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
 hl.bind(mainMod .. " + CTRL + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
 
--- ── Espaces de travail ─────────────────────────
--- Clavier AZERTY : la rangée de chiffres demande Maj, donc on passe par
--- les codes de touches (code:10 = touche "1", jusqu'à code:18 = "9").
+-- ── Workspaces ─────────────────────────────────
+-- AZERTY keyboard: the number row needs Shift, so we use key codes
+-- (code:10 = key "1", up to code:18 = "9").
 for i = 1, 9 do
     local key = "code:" .. (9 + i)
     hl.bind(mainMod .. " + " .. key,             hl.dsp.focus({ workspace = i }))
@@ -177,10 +177,10 @@ end
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 
--- ── Grille 3x3 d'espaces de travail ────────────
--- SUPER + flèches : droite/gauche = +1/-1, haut/bas = -3/+3
--- SUPER + MAJ + flèches : déplace la fenêtre active en suivant la même logique
--- (Le focus des fenêtres est sur SUPER + CTRL + flèches, plus haut.)
+-- ── 3x3 workspace grid ─────────────────────────
+-- SUPER + arrows: right/left = +1/-1, up/down = -3/+3
+-- SUPER + SHIFT + arrows: moves the active window with the same logic
+-- (Window focus is on SUPER + CTRL + arrows, above.)
 local gridMod = "SUPER"
 hl.bind(gridMod .. " + right", hl.dsp.exec_cmd(scripts .. "/ws-grid.sh go right"))
 hl.bind(gridMod .. " + left",  hl.dsp.exec_cmd(scripts .. "/ws-grid.sh go left"))
@@ -191,27 +191,27 @@ hl.bind(gridMod .. " + SHIFT + left",  hl.dsp.exec_cmd(scripts .. "/ws-grid.sh m
 hl.bind(gridMod .. " + SHIFT + up",    hl.dsp.exec_cmd(scripts .. "/ws-grid.sh move up"))
 hl.bind(gridMod .. " + SHIFT + down",  hl.dsp.exec_cmd(scripts .. "/ws-grid.sh move down"))
 
--- ── Souris ─────────────────────────────────────
+-- ── Mouse ──────────────────────────────────────
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- ── Mode tablette ──────────────────────────────
+-- ── Tablet mode ────────────────────────────────
 hl.bind(mainMod .. " + K",         hl.dsp.exec_cmd(scripts .. "/osk.sh"))
 hl.bind(mainMod .. " + R",         hl.dsp.exec_cmd(scripts .. "/rotate-lock.sh"))
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(scripts .. "/waybar-autohide.sh pin"))
 hl.bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd(scripts .. "/switch-session.sh gnome"))
 
--- Interrupteur du Framework 12 : écran replié = mode tablette. SUPER + T pour forcer.
+-- Framework 12 switch: screen folded = tablet mode. SUPER + T to force it.
 hl.bind("switch:on:gpio-keys",     hl.dsp.exec_cmd(scripts .. "/tablet.sh on"),  { locked = true })
 hl.bind("switch:off:gpio-keys",    hl.dsp.exec_cmd(scripts .. "/tablet.sh off"), { locked = true })
 hl.bind(mainMod .. " + T",         hl.dsp.exec_cmd(scripts .. "/tablet.sh toggle"))
 
--- Le clavier virtuel reste utilisable sur l'écran de verrouillage
+-- The on-screen keyboard stays usable on the lock screen
 hl.layer_rule({ name = "osk-above-lock", match = { namespace = "osk" }, above_lock = 2 })
 
--- ── Vue d'ensemble des 9 espaces ───────────────
--- Double appui sur SUPER. Module hyprexpo, compilé par hypr/expo/build.sh ;
--- chargé seulement s'il a été compilé pour cette version de Hyprland.
+-- ── Overview of the 9 workspaces ───────────────
+-- Double press on SUPER. hyprexpo plugin, built by hypr/expo/build.sh;
+-- only loaded if it was built for this Hyprland version.
 local expo = os.getenv("HOME") .. "/.local/state/rice/bin/hyprexpo"
 local f = io.open(expo .. ".version", "r")
 local built = f and f:read("l") or ""
@@ -220,14 +220,14 @@ if built == hl.version() then
     hl.plugin.load(expo .. ".so")
     hl.config({ plugin = { hyprexpo = {
         columns = 3, rows = 3,
-        workspace_method = "first 1",         -- toujours 1 à 9, comme la grille SUPER + flèches
+        workspace_method = "first 1",         -- always 1 to 9, like the SUPER + arrows grid
         skip_empty = 0, dynamic_grid = 0,
         gaps_in = 10, gaps_out = 40,
         bg_col = colors.inactive,
         border_color_current = colors.accent,
         keynav_enable = 1,
     } } })
-    -- SUPER relâché seul : un premier appui arme, un second dans les 0,4 s ouvre la vue
+    -- SUPER released alone: a first press arms, a second one within 0.4 s opens the view
     local armed = false
     hl.bind("SUPER + Super_L", function()
         if armed then
@@ -240,10 +240,10 @@ if built == hl.version() then
     end, { release = true })
 end
 
--- ── Bouton d'alimentation ──────────────────────
--- Un appui : menu. Deux appuis : redémarrer.
--- L'appui long (éteindre) est géré par hypr/power : ce bouton n'indique pas à Hyprland quand il est relâché.
-local DOUBLE = 400   -- délai entre deux appuis, en millisecondes
+-- ── Power button ───────────────────────────────
+-- One press: menu. Two presses: restart.
+-- The long press (shut down) is handled by hypr/power: this button doesn't tell Hyprland when it is released.
+local DOUBLE = 400   -- delay between two presses, in milliseconds
 rice_power = { presses = 0, run = function(cmd) hl.exec_cmd(cmd) end }
 function rice_power.press()
     local p = rice_power
@@ -255,19 +255,19 @@ function rice_power.press()
     end
     hl.timer(function()
         if p.presses == 1 then
-            p.run("pidof hyprlock || " .. scripts .. "/powermenu.sh")   -- rien si l'écran est verrouillé
+            p.run("pidof hyprlock || " .. scripts .. "/powermenu.sh")   -- nothing if the screen is locked
         end
         p.presses = 0
     end, { timeout = DOUBLE, type = "oneshot" })
 end
 hl.bind("XF86PowerOff", function() rice_power.press() end, { locked = true })
 
--- ── Captures d'écran ───────────────────────────
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(scripts .. "/screenshot.sh"))   -- zone : copiée et enregistrée
+-- ── Screenshots ────────────────────────────────
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(scripts .. "/screenshot.sh"))   -- area right away, options panel on the left
 hl.bind("Print",         hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd('grim ~/Images/capture-$(date +%F-%H%M%S).png'))
 
--- ── Touches multimédia ─────────────────────────
+-- ── Media keys ─────────────────────────────────
 local hold = { locked = true, repeating = true }
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), hold)
 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), hold)
@@ -278,7 +278,7 @@ hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { lock
 hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
--- ── Règles de fenêtres ─────────────────────────
+-- ── Window rules ───────────────────────────────
 hl.window_rule({
     name = "suppress-maximize",
     match = { class = ".*" },
@@ -309,13 +309,13 @@ hl.window_rule({
     float = true,
 })
 
--- Capot : géré par logind (suspend par défaut) + hypridle (verrouille avant la veille).
+-- Lid: handled by logind (suspend by default) + hypridle (locks before sleeping).
 
--- ── Fenêtre seule = bord à bord ────────────────
--- Seule dans son espace, une fenêtre occupe tout l'écran (ni marges, ni bordure,
--- ni coins arrondis). Dès qu'une deuxième arrive, retour aux tuiles normales.
--- SUPER + F reste le vrai plein écran. En mode tablette, les marges latérales
--- servent aux gestes : la règle ne s'applique qu'en mode PC.
+-- ── Single window = edge to edge ───────────────
+-- Alone on its workspace, a window fills the whole screen (no gaps, no border,
+-- no rounded corners). As soon as a second one arrives, back to normal tiling.
+-- SUPER + F stays the real fullscreen. In tablet mode, the side margins are used
+-- for gestures: the rule only applies in laptop mode.
 if not tablet then
     hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
     hl.window_rule({
@@ -326,6 +326,6 @@ if not tablet then
     })
 end
 
--- ── Mode tablette ──────────────────────────────
--- En dernier, pour passer par-dessus les réglages du mode PC.
+-- ── Tablet mode ────────────────────────────────
+-- Last, so it overrides the laptop-mode settings.
 if tablet then dofile(os.getenv("HOME") .. "/.config/hypr/tablet/tablet.lua") end

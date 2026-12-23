@@ -1,7 +1,7 @@
-"""Rend GOLDFISH (JIN2, @jin_22ee) en 1920x1200 : boucle vidéo + image fixe.
+"""Renders GOLDFISH (JIN2, @jin_22ee) in 1920x1200: video loop + still image.
 
-usage : render.py goldfish.py SORTIE.mp4 SORTIE.png
-        render.py goldfish.py --test DOSSIER     (quelques images seulement)
+usage: render.py goldfish.py OUTPUT.mp4 OUTPUT.png
+       render.py goldfish.py --test FOLDER     (just a few frames)
 """
 import importlib.util
 import multiprocessing
@@ -12,33 +12,33 @@ from pathlib import Path
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
-    os.environ[var] = "1"            # un cœur par processus
+    os.environ[var] = "1"            # one core per process
 
 import numpy as np
 import pygame
 
 FONT = "/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Regular.ttf"
 FPS = 30
-LOOP = 21.0                          # durée de la boucle ; multiple de 3 (cycle des lettres)
-STILL = 9.0                          # instant de l'image fixe (secondes)
+LOOP = 21.0                          # loop length; a multiple of 3 (letter cycle)
+STILL = 9.0                          # time of the still image (seconds)
 
 spec = importlib.util.spec_from_file_location("goldfish", sys.argv[1])
 gf = importlib.util.module_from_spec(spec)
-sys.modules["goldfish"] = gf         # pour que multiprocessing retrouve gf.render
+sys.modules["goldfish"] = gf         # so that multiprocessing finds gf.render
 spec.loader.exec_module(gf)
 
-# Plein écran 16:10, lettres agrandies dans la même proportion que l'original
+# Full 16:10 screen, letters enlarged in the same proportion as the original
 gf.W, gf.H = 1920, 1200
 gf.CW, gf.CH, gf.FONT_PX = 9, 15, 15
 gf.COLS, gf.ROWS = gf.W // gf.CW, gf.H // gf.CH
 gf.ASPECT = (gf.COLS * gf.CW) / (gf.ROWS * gf.CH)
 
 
-# ── Boucle parfaite ──────────────────────────────
-# L'original repart de zéro à la fin. Ici chaque trajet est prolongé jusqu'à sortir de
-# l'écran des deux côtés, et on superpose les tours : pendant qu'un poisson finit le tour
-# précédent, le suivant commence le sien. L'image à t et à t + LOOP est donc la même.
-EXTRA = [                            # (avant, après) : clés (t, x, y, z) ajoutées à chaque poisson
+# ── Perfect loop ─────────────────────────────────
+# The original starts over from zero at the end. Here each path is extended until it leaves
+# the screen on both sides, and the laps overlap: while a fish finishes the previous lap,
+# the next one starts its own. So the frame at t and at t + LOOP is the same.
+EXTRA = [                            # (before, after): keys (t, x, y, z) added to each fish
     ([(-3.0, -4.2, -0.6, 0.2)], [(27.0, -4.8, 0.3, -0.6)]),
     ([(-7.0, 5.3, 1.0, -1.8)], [(27.0, -5.3, 1.0, -1.8)]),
     ([(-3.5, 4.4, -0.9, -0.4)], [(24.0, 4.4, -0.5, -0.3)]),
@@ -46,17 +46,17 @@ EXTRA = [                            # (avant, après) : clés (t, x, y, z) ajou
     ([(-6.5, 5.3, 0.05, -1.6)], [(23.5, -5.4, 0.2, -1.9)]),
     ([(-2.5, -4.0, 0.6, 0.4)], [(23.5, -4.2, -0.4, 0.6)]),
 ]
-U0, U1 = -8.0, 30.0                  # tout est hors champ avant U0 et après U1
+U0, U1 = -8.0, 30.0                  # everything is off screen before U0 and after U1
 gf.FISH = [(size, a + keys + b, yaw) for (size, keys, yaw), (a, b) in zip(gf.FISH, EXTRA)]
-gf._T = np.linspace(U0, U1, 7601)    # même pas de temps que l'original
+gf._T = np.linspace(U0, U1, 7601)    # same time step as the original
 gf.PATHS = [gf._path(i) for i in range(len(gf.FISH))]
 
 one_scene, one_bubbles, one_starbursts = gf.scene, gf.bubbles, gf.starbursts
-gf.bubbles = lambda u: one_bubbles(u)[len(gf.BUB):]          # seulement celles des poissons
+gf.bubbles = lambda u: one_bubbles(u)[len(gf.BUB):]          # only the fish's ones
 
 
 def water(t):
-    """bulles du décor : un nombre entier de montées par boucle, qui commencent et finissent hors champ"""
+    """background bubbles: a whole number of rises per loop, which start and end off screen"""
     out = []
     for j, (bx, by, bz, speed, _) in enumerate(gf.BUB):
         z = -1.0 + bz * 1.8
@@ -83,11 +83,11 @@ def scene(t):
 PULSE = round(7 * LOOP / (2 * np.pi)) * 2 * np.pi / (7 * LOOP)
 gf.scene = scene
 gf.starbursts = lambda g, t, *a, **k: one_starbursts(g, t * PULSE, *a, **k)
-gf.TRAIL **= 30 / FPS                # même traînée quelle que soit la cadence
+gf.TRAIL **= 30 / FPS                # same trail whatever the frame rate
 
 
 def compose(art):
-    """même lueur que l'original, sans les textes"""
+    """same glow as the original, without the texts"""
     s = art.copy()
     s.blit(gf.glow_layer(gf.blur(art, 4, 5), 0.75 * gf.GLOW), (0, 0), special_flags=pygame.BLEND_ADD)
     s.blit(gf.glow_layer(gf.blur(art, 8, 22), 0.45 * gf.GLOW), (0, 0), special_flags=pygame.BLEND_ADD)
@@ -106,22 +106,22 @@ def frames(pool, times):
 
 
 def check():
-    """vérifie que la boucle est exacte et que les trajets finissent hors champ"""
+    """checks that the loop is exact and that the paths end off screen"""
     for t in (0.013, 1.37, 5.01, 12.7, 20.9):
         for a, b in zip(sorted_points(t), sorted_points(t + LOOP)):
-            assert np.allclose(a, b, atol=1e-6), f"boucle inexacte à t={t}"
+            assert np.allclose(a, b, atol=1e-6), f"inexact loop at t={t}"
     for i, (size, keys, _) in enumerate(gf.FISH):
         for u in (keys[0][0], keys[-1][0]):
             pos, push, tail, *_ = gf.where(i, u)
             P = gf.placed(i, u, gf.fish(u, tail, push, 0, size, 0)[0])[0]
             x, _, z, _ = gf.look(P)
             sx = x / np.maximum(z, 0.2) * gf.F * 0.5
-            assert (np.abs(sx) > 0.5).all(), f"poisson {i} visible à u={u} : {sx.min():.2f}..{sx.max():.2f}"
-    print("boucle exacte")
+            assert (np.abs(sx) > 0.5).all(), f"fish {i} visible at u={u}: {sx.min():.2f}..{sx.max():.2f}"
+    print("exact loop")
 
 
 def sorted_points(t):
-    """scène à l'instant t, sans dépendre du numéro de tour"""
+    """scene at time t, independent of the lap number"""
     P, shade, tag, part, _ = gf.scene(t)
     P = np.c_[P, shade, tag, np.where(part >= 0, part % 1000, -1)]
     sx = gf.look(P[:, :3])
@@ -137,7 +137,7 @@ def main():
     pygame.font.SysFont = lambda _names, size: pygame.font.Font(FONT, size)
     n = max(1, min(8, (os.cpu_count() or 2) - 2))
     count = round(LOOP * FPS)
-    warm = 15                        # images jouées avant la première, pour installer les traînées
+    warm = 15                        # frames played before the first one, to build up the trails
     check()
     with multiprocessing.get_context("fork").Pool(n) as pool:
         if sys.argv[2] == "--test":
@@ -160,7 +160,7 @@ def main():
                 enc.stdin.write(img.tobytes())
         enc.stdin.close()
         if enc.wait():
-            sys.exit("ffmpeg a échoué")
+            sys.exit("ffmpeg failed")
 
 
 if __name__ == "__main__":

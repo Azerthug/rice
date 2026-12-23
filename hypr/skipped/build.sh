@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Génère le fond animé SKIPPED A BEAT (œuvre de JIN2, @jin_22ee) dans ~/Pictures/Wallpapers.
-# Sa licence interdit de redistribuer l'œuvre : elle est téléchargée chez l'artiste,
-# et ni elle ni le rendu ne sont dans ce repo.
-# Nécessite : python, ffmpeg, curl, noto-fonts.
+# Generates the SKIPPED A BEAT animated wallpaper (a work by JIN2, @jin_22ee) in ~/Pictures/Wallpapers.
+# Its licence forbids redistributing the work: it is downloaded from the artist,
+# and neither it nor the render is in this repo.
+# Needs: python, ffmpeg, curl, noto-fonts.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -14,7 +14,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT/static" "$OUT/animated" "$TMP/src"
 
-echo "→ Téléchargement de l'œuvre"
+echo "→ Downloading the work"
 for f in skipped_a_beat.py skipped_a_beat_frames.npz; do
     curl -fsS -o "$TMP/src/$f" "$URL/$f"
 done
@@ -23,17 +23,17 @@ done
 a26d37ef729f010b73f538721e23436c8e2f95e4a81dedbfc38e016ddb477a89  skipped_a_beat_frames.npz
 SUMS
 
-echo "→ Environnement Python temporaire"
+echo "→ Temporary Python environment"
 python3 -m venv "$TMP/venv"
 "$TMP/venv/bin/pip" install -q --disable-pip-version-check --only-binary=:all: numpy pygame-ce
 
-echo "→ Rendu (une minute environ)"
+echo "→ Rendering (about a minute)"
 nice "$TMP/venv/bin/python" -I "$HERE/render.py" "$TMP/src" "$TMP/skipped-a-beat.mp4" "$TMP/skipped-a-beat.png"
 mv "$TMP/skipped-a-beat.png" "$OUT/static/"
 mv "$TMP/skipped-a-beat.mp4" "$OUT/animated/"
-# Durée d'un battement dans la vidéo : heartbeat.sh s'en sert pour suivre ton pouls
+# Length of one beat in the video: heartbeat.sh uses it to follow your pulse
 echo 1.6 > "$OUT/animated/skipped-a-beat.beat"
-# Variante calme : la même vidéo (lien physique, pas de place en plus), à la vitesse d'origine
-ln -f "$OUT/animated/skipped-a-beat.mp4" "$OUT/animated/skipped-a-beat-calme.mp4"
-echo 1 > "$OUT/animated/skipped-a-beat-calme.speed"
-echo "Terminé : $OUT"
+# Calm variant: the same video (hard link, no extra space), at the original speed
+ln -f "$OUT/animated/skipped-a-beat.mp4" "$OUT/animated/skipped-a-beat-calm.mp4"
+echo 1 > "$OUT/animated/skipped-a-beat-calm.speed"
+echo "Done: $OUT"

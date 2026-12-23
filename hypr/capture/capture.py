@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Outil de capture (SUPER + Maj + S) : on sélectionne tout de suite une zone à la souris.
+"""Capture tool (SUPER + Shift + S): you select an area with the mouse right away.
 
-Un panneau discret, collé au bord gauche de l'écran, se déplie quand on passe la souris
-dessus. Il permet de changer d'avis avant de lâcher la sélection :
-  - Photo / Vidéo : ce qu'on fera de la zone choisie ;
-  - Zone (par défaut), Fenêtre (on clique sur une fenêtre), Écran (tout l'écran, tout de suite).
-Photos : copiées dans le presse-papiers et rangées dans ~/Images.
-Vidéos : rangées dans ~/Videos (il faut wf-recorder) ; le même raccourci les arrête.
-Échap ou clic droit annule. Nécessite python-gobject, gtk3, gtk-layer-shell, grim et slurp.
+A discreet panel stuck to the left edge of the screen unfolds when the mouse goes over
+it. It lets you change your mind before releasing the selection:
+  - Photo / Video: what to do with the chosen area;
+  - Area (default), Window (click on a window), Screen (the whole screen, right away).
+Photos: copied to the clipboard and saved in ~/Images.
+Videos: saved in ~/Videos (needs wf-recorder); the same shortcut stops them.
+Escape or right-click cancels. Needs python-gobject, gtk3, gtk-layer-shell, grim and slurp.
 """
 import json
-import signal
 import shutil
+import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -21,6 +22,9 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, GLib, GLibUnix, Gtk, GtkLayerShell as Layer
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from i18n import t  # noqa: E402  (on-screen texts, in the rice language)
 
 HOME = Path.home()
 COLORS = HOME / ".local/state/rice/colors.sh"
@@ -49,7 +53,7 @@ def notify(*args):
 
 
 def folder(kind):
-    """~/Images pour les photos (comme avant), le dossier Vidéos de l'utilisateur pour les vidéos"""
+    """~/Images for photos (as before), the user's Videos folder for videos"""
     d = HOME / "Images"
     if kind == "VIDEOS":
         found = read("xdg-user-dir", "VIDEOS").strip()
@@ -66,7 +70,7 @@ def focused_monitor():
 
 
 def window_boxes():
-    """les fenêtres visibles, au format de slurp (« x,y largeurxhauteur »)"""
+    """the visible windows, in slurp's format ("x,y widthxheight")"""
     try:
         shown = {m["activeWorkspace"]["id"] for m in json.loads(read("hyprctl", "monitors", "-j"))}
         return "".join(f'{c["at"][0]},{c["at"][1]} {c["size"][0]}x{c["size"][1]}\n'
@@ -96,23 +100,23 @@ separator {{ background: #{overlay}; min-height: 1px; margin: 4px 2px; }}
 class Capture:
     def __init__(self):
         self.c = theme()
-        self.mode = "photo"                     # ou "video"
-        self.target = "zone"                    # ou "fenetre"
+        self.mode = "photo"                     # or "video"
+        self.target = "area"                    # or "window"
         self.slurp = None
-        self.gen = 0                            # pour ignorer la fin d'un slurp qu'on a arrêté nous-mêmes
+        self.gen = 0                            # to ignore the end of a slurp we stopped ourselves
         self.window = None
         self.start_slurp()
-        # le panneau s'ouvre juste après slurp, pour passer au-dessus de son voile
+        # the panel opens just after slurp, so it sits above its dimmed overlay
         GLib.timeout_add(250, self.build_panel)
 
-    # ── Sélection ──────────────────────────────
+    # ── Selection ──────────────────────────────
     def start_slurp(self):
         self.stop_slurp()
         self.gen += 1
         gen, c = self.gen, self.c
         cmd = ["slurp", "-d", "-b", f"#{c['base']}88", "-c", f"#{c['accent']}ff", "-s", "#00000000", "-w", "2"]
         boxes = None
-        if self.target == "fenetre":
+        if self.target == "window":
             boxes = window_boxes()
             cmd += ["-r", "-B", f"#{c['accent']}33"]
         self.slurp = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -123,19 +127,19 @@ class Capture:
 
     def stop_slurp(self):
         if self.slurp and self.slurp.poll() is None:
-            self.gen += 1                       # sa fin ne compte plus
+            self.gen += 1                       # its end no longer counts
             self.slurp.terminate()
 
     def selected(self, gen, status):
         if gen != self.gen:
             return
         zone = self.slurp.stdout.read().strip() if status == 0 else ""
-        if not zone:                            # Échap ou clic droit : on annule tout
+        if not zone:                            # Escape or right-click: cancel everything
             Gtk.main_quit()
             return
         self.finish(zone)
 
-    # ── Panneau ────────────────────────────────
+    # ── Panel ──────────────────────────────────
     def build_panel(self):
         provider = Gtk.CssProvider()
         provider.load_from_data(CSS.format(**self.c).encode())
@@ -146,28 +150,28 @@ class Capture:
         Layer.set_layer(w, Layer.Layer.OVERLAY)
         Layer.set_anchor(w, Layer.Edge.LEFT, True)
         Layer.set_namespace(w, "rice-capture")
-        Layer.set_keyboard_mode(w, Layer.KeyboardMode.NONE)   # le clavier reste à slurp (Échap)
+        Layer.set_keyboard_mode(w, Layer.KeyboardMode.NONE)   # the keyboard stays with slurp (Escape)
 
         events = Gtk.EventBox()
         events.connect("enter-notify-event", lambda *_: self.reveal(True))
         events.connect("leave-notify-event", self.leave)
-        events.connect("button-press-event", lambda *_: self.reveal(True))   # au doigt : un appui suffit
+        events.connect("button-press-event", lambda *_: self.reveal(True))   # with a finger: one tap is enough
         row = Gtk.Box()
         self.revealer = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_RIGHT,
                                      transition_duration=160)
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         card.get_style_context().add_class("card")
-        title = Gtk.Label(label="Capture", xalign=0)
+        title = Gtk.Label(label=t("Capture"), xalign=0)
         title.get_style_context().add_class("title")
         card.add(title)
         self.buttons = {}
-        for key, text in (("photo", "  Photo"), ("video", "  Vidéo"), (None, None),
-                          ("zone", "  Zone"), ("fenetre", "  Fenêtre"), ("ecran", "  Écran"),
-                          (None, None), ("quit", "  Annuler")):
+        for key, icon, text in (("photo", "", "Photo"), ("video", "", "Video"), (None, None, None),
+                                ("area", "", "Area"), ("window", "", "Window"), ("screen", "", "Screen"),
+                                (None, None, None), ("quit", "", "Cancel")):
             if key is None:
                 card.add(Gtk.Separator())
                 continue
-            b = Gtk.Button(label=text)
+            b = Gtk.Button(label=f"{icon}  {t(text)}")
             b.get_child().set_xalign(0)
             b.connect("clicked", lambda _b, k=key: self.choose(k))
             if key == "quit":
@@ -190,7 +194,7 @@ class Capture:
         self.revealer.set_reveal_child(on)
 
     def leave(self, _w, ev):
-        if ev.detail != Gdk.NotifyType.INFERIOR:  # vraiment sorti (pas juste passé sur un bouton)
+        if ev.detail != Gdk.NotifyType.INFERIOR:  # really left (not just moved onto a button)
             self.reveal(False)
 
     def refresh(self):
@@ -203,21 +207,21 @@ class Capture:
             self.stop_slurp()
             Gtk.main_quit()
         elif key in ("photo", "video"):
-            self.mode = key                     # la sélection en cours continue
-        elif key in ("zone", "fenetre"):
+            self.mode = key                     # the current selection goes on
+        elif key in ("area", "window"):
             if key != self.target:
                 self.target = key
-                self.start_slurp()              # on recommence la sélection dans le bon mode
-        elif key == "ecran":
+                self.start_slurp()              # restart the selection in the right mode
+        elif key == "screen":
             self.stop_slurp()
             self.finish("")
         self.refresh()
 
     # ── Capture ────────────────────────────────
     def finish(self, zone):
-        """zone au format grim/slurp ; vide = l'écran entier"""
+        """area in grim/slurp format; empty = the whole screen"""
         if self.window:
-            self.window.destroy()               # le panneau ne doit pas être sur la photo
+            self.window.destroy()               # the panel must not be in the picture
         GLib.timeout_add(250, lambda: self.shoot(zone) or Gtk.main_quit() or False)
 
     def shoot(self, zone):
@@ -226,19 +230,19 @@ class Capture:
         if self.mode == "photo":
             f = folder("PICTURES") / f"capture-{stamp}.png"
             if subprocess.run(["grim", *where, str(f)]).returncode != 0:
-                notify("-u", "critical", "Capture", "La capture a échoué")
+                notify("-u", "critical", t("Capture"), t("The capture failed"))
                 return
             with open(f, "rb") as img:
                 subprocess.run(["wl-copy", "--type", "image/png"], stdin=img)
-            notify("-i", str(f), "-t", "3000", "Capture copiée", "Enregistrée dans ~/Images")
+            notify("-i", str(f), "-t", "3000", t("Screenshot copied"), t("Saved in ~/Images"))
             return
         if not shutil.which("wf-recorder"):
-            notify("-u", "critical", "Vidéo", "Installe d'abord wf-recorder : sudo pacman -S wf-recorder")
+            notify("-u", "critical", t("Video"), t("Install wf-recorder first: sudo pacman -S wf-recorder"))
             return
         f = folder("VIDEOS") / f"video-{stamp}.mp4"
         subprocess.Popen(["wf-recorder", *where, "-f", str(f)], stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        notify("-t", "4000", "Enregistrement en cours", "SUPER + Maj + S pour arrêter")
+        notify("-t", "4000", t("Recording"), t("SUPER + Shift + S to stop"))
 
 
 def main():
@@ -247,7 +251,7 @@ def main():
     try:
         Gtk.main()
     finally:
-        cap.stop_slurp()                        # pas de voile de sélection oublié derrière nous
+        cap.stop_slurp()                        # no selection overlay left behind
 
 
 if __name__ == "__main__":

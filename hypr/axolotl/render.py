@@ -1,23 +1,22 @@
-"""AXOLOTLS : fond d'écran animé en ASCII, des axolotls qui nagent en 3D dans le noir.
+"""AXOLOTLS: ASCII animated wallpaper, axolotls swimming in 3D in the dark.
 
-Création originale du rice (aucun code repris d'ailleurs). Rendu 1920x1200, en boucle
-parfaite : l'image à t et à t + LOOP est la même (aux arrondis près).
+An original creation of the rice (no code taken from elsewhere). Rendered at 1920x1200,
+as a perfect loop: the frame at t and at t + LOOP is the same (up to rounding).
 
-usage : render.py SORTIE.mp4 SORTIE.png
-        render.py --test DOSSIER [instants…]   (quelques images fixes, pour régler)
+usage: render.py OUTPUT.mp4 OUTPUT.png
+       render.py --test FOLDER [times…]   (a few still frames, for tuning)
 
-Principe :
-- chaque axolotl est un vrai modèle 3D : une colonne vertébrale qui ondule de gauche à
-  droite, une section elliptique tout du long (tête large et plate, corps, queue en lame),
-  des nageoires, quatre pattes, deux yeux, une bouche qui sourit, et trois branchies
-  en plumeau de chaque côté ;
-- on le couvre de points, on les place dans l'espace (trajets en boucle, vers la caméra
-  et loin d'elle), puis une caméra en perspective les projette sur l'écran ;
-- l'écran est une grille de 213 x 80 cases de 9 x 15 pixels ; dans chaque case, le point
-  le plus proche gagne (tampon de profondeur) et donne sa lettre et sa couleur ;
-- la lumière vient d'en haut ; le lointain s'assombrit dans un brouillard bleuté ;
-- la peau est écrite avec les lettres du mot « axolotl », collées à l'animal ;
-- une lueur (flou ajouté à l'image) donne l'effet néon.
+How it works:
+- each axolotl is a real 3D model: a spine that waves from side to side, an elliptical
+  cross-section all along it (wide flat head, body, blade-shaped tail), fins, four legs,
+  two eyes, a smiling mouth, and three feathery gills on each side;
+- it is covered with points, placed in space (looping paths, towards the camera and
+  away from it), then a perspective camera projects them onto the screen;
+- the screen is a grid of 213 x 80 cells of 9 x 15 pixels; in each cell, the nearest
+  point wins (depth buffer) and gives its letter and color;
+- light comes from above; the distance fades into a bluish fog;
+- the skin is written with the letters of the word "axolotl", stuck to the animal;
+- a glow (blur added to the image) gives the neon look.
 """
 import os
 import subprocess
@@ -26,22 +25,22 @@ from multiprocessing import get_context
 from pathlib import Path
 
 for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
-    os.environ[var] = "1"                     # un cœur par processus
+    os.environ[var] = "1"                     # one core per process
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FONT = "/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Regular.ttf"
 W, H = 1920, 1200
-CW, CH = 9, 15                                # taille d'une case (pixels)
+CW, CH = 9, 15                                # size of a cell (pixels)
 COLS, ROWS = W // CW, H // CH                 # 213 x 80
 FPS = 30
-LOOP = 40.0                                   # durée de la boucle (secondes)
-STILL = 25.0                                  # instant de l'image fixe (deux grands au premier plan)
-F = 1500.0                                    # focale de la caméra (pixels)
+LOOP = 40.0                                   # loop length (seconds)
+STILL = 25.0                                  # time of the still image (two big ones up front)
+F = 1500.0                                    # camera focal length (pixels)
 TAU = 2 * np.pi
 
-# ── Lettres ──────────────────────────────────────────────────────────
+# ── Letters ──────────────────────────────────────────────────────────
 NAME = "axolotl"
 CHARS = " .:-=+*'`,_~^|/\\()<>{}o0O°·•●@#%&" + "".join(sorted(set(NAME)))
 IDX = {c: i for i, c in enumerate(CHARS)}
@@ -49,7 +48,7 @@ LETTERS = np.array([IDX[c] for c in NAME])
 
 
 def atlas():
-    """une image (15 x 9, niveaux de 0 à 1) par lettre"""
+    """one image (15 x 9, levels from 0 to 1) per letter"""
     font = ImageFont.truetype(FONT, 15)
     out = np.zeros((len(CHARS), CH, CW), np.float32)
     for i, c in enumerate(CHARS):
@@ -63,40 +62,40 @@ GLYPHS = atlas()
 
 
 def line_char(ang):
-    """lettre pour un trait d'angle ang (degrés, 0 = horizontal)"""
+    """letter for a stroke at angle ang (degrees, 0 = horizontal)"""
     ang = np.asarray(ang) % 180
     return np.select([(ang < 22) | (ang > 158), ang < 68, ang < 112], [IDX["-"], IDX["/"], IDX["|"]], IDX["\\"])
 
 
 def smile_char(ang):
-    """sourire : « _ » au milieu, coins relevés en / et \\"""
+    """smile: "_" in the middle, corners turned up as / and \\"""
     ang = np.asarray(ang) % 180
     return np.select([(ang < 18) | (ang > 162), ang < 90], [IDX["_"], IDX["/"]], IDX["\\"])
 
 
 def frond_char(ang):
-    """plumes des branchies : traits pleins (des signes trop fins, vus de près, font un trou sombre)"""
+    """gill feathers: solid strokes (signs that are too thin look like a dark hole up close)"""
     ang = np.asarray(ang) % 180
     return np.select([(ang < 25) | (ang > 155), ang < 65, ang < 115], [IDX["~"], IDX["/"], IDX["|"]], IDX["\\"])
 
 
-# ── Couleurs ─────────────────────────────────────────────────────────
+# ── Colors ───────────────────────────────────────────────────────────
 def rgb(h):
     return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
 
 
-SKINS = {   # sombre, moyen, clair, branchies, plumes, nageoire
-    "rose":  [rgb(c) for c in ("#7a2148", "#ff97b8", "#fff2f6", "#ff1f5f", "#ff6a98", "#e0608e")],
-    "peche": [rgb(c) for c in ("#7a3418", "#ffae7a", "#fff6e8", "#ff3b3b", "#ff8a66", "#e8875a")],
-    "lilas": [rgb(c) for c in ("#3f2770", "#bba2ff", "#f4efff", "#ff3f9f", "#ff86c8", "#9f7fe9")],
-    "or":    [rgb(c) for c in ("#7a5410", "#ffd27a", "#fff8e0", "#ff5a3a", "#ff9a6a", "#e8b860")],
+SKINS = {   # dark, mid, light, gills, feathers, fin
+    "pink":  [rgb(c) for c in ("#7a2148", "#ff97b8", "#fff2f6", "#ff1f5f", "#ff6a98", "#e0608e")],
+    "peach": [rgb(c) for c in ("#7a3418", "#ffae7a", "#fff6e8", "#ff3b3b", "#ff8a66", "#e8875a")],
+    "lilac": [rgb(c) for c in ("#3f2770", "#bba2ff", "#f4efff", "#ff3f9f", "#ff86c8", "#9f7fe9")],
+    "gold":  [rgb(c) for c in ("#7a5410", "#ffd27a", "#fff8e0", "#ff5a3a", "#ff9a6a", "#e8b860")],
 }
-FOG = rgb("#0c1428")                          # le lointain tire vers ce bleu nuit
+FOG = rgb("#0c1428")                          # the distance fades towards this night blue
 LIGHT = np.array([-0.35, 0.85, -0.4]) / np.linalg.norm([-0.35, 0.85, -0.4])
 
 
 def shade(skin, b):
-    """couleur pour une luminosité b (0 sombre … 1 reflet)"""
+    """color for a brightness b (0 dark … 1 highlight)"""
     dark, mid, light = skin[:3]
     b = np.clip(b, 0, 1)[..., None]
     lo = dark + (mid - dark) * np.clip(b / 0.6, 0, 1)
@@ -104,13 +103,13 @@ def shade(skin, b):
 
 
 def fog(col, z):
-    """brouillard : plus c'est loin, plus c'est sombre et bleuté"""
+    """fog: the further away, the darker and bluer"""
     k = np.clip((24.0 - z) / 19.0, 0.3, 1.0)[..., None]
     return col * k ** 1.2 + FOG * (1 - k) * 0.8
 
 
-# ── Forme d'un axolotl (repère local, longueur 1) ────────────────────
-# x vers la tête, y vers le haut, z vers sa gauche. s : 0 au museau, 1 au bout de la queue.
+# ── Shape of an axolotl (local frame, length 1) ──────────────────────
+# x towards the head, y up, z to its left. s: 0 at the snout, 1 at the tail tip.
 def snout(s, r):
     return r * np.sqrt(np.clip(1 - ((0.1 - s) / 0.1) ** 2, 0, 1))
 
@@ -119,13 +118,13 @@ KS = [0.1, 0.15, 0.19, 0.23, 0.3, 0.45, 0.55, 0.75, 0.9, 1.0]
 
 
 def ry(s):
-    """demi-hauteur : tête plate, corps rond, queue qui s'affine"""
+    """half-height: flat head, round body, tapering tail"""
     return np.where(s < 0.1, snout(s, 0.082),
                     np.interp(s, KS, [0.082, 0.08, 0.066, 0.068, 0.076, 0.07, 0.06, 0.038, 0.015, 0.0]))
 
 
 def rz(s):
-    """demi-largeur : tête très large, queue aplatie en lame"""
+    """half-width: very wide head, tail flattened into a blade"""
     return np.where(s < 0.1, snout(s, 0.122),
                     np.interp(s, KS, [0.122, 0.116, 0.068, 0.07, 0.078, 0.064, 0.04, 0.02, 0.008, 0.0]))
 
@@ -139,12 +138,12 @@ def fin_down(s):
 
 
 def lip(s):
-    """hauteur de la lèvre (en fraction de la demi-hauteur) : remonte vers les coins"""
+    """lip height (as a fraction of the half-height): rises towards the corners"""
     return -(0.36 - 0.14 * np.clip(s / 0.1, 0, 1.3) ** 2)
 
 
 class Axolotl:
-    """un nageur sur un trajet fermé (ellipse penchée), parcouru `laps` fois par boucle"""
+    """a swimmer on a closed path (tilted ellipse), covered `laps` times per loop"""
 
     def __init__(self, skin, size, center, radii, laps, phase, tilt, seed):
         self.skin, self.size, self.seed = SKINS[skin], size, seed
@@ -152,18 +151,18 @@ class Axolotl:
         self.laps, self.phase, self.tilt = laps, phase, tilt
 
     def angle(self, t):
-        """avancée sur le trajet : par à-coups (poussée, puis glisse), 3 fois par tour"""
+        """progress along the path: in bursts (push, then glide), 3 times per lap"""
         w = TAU * self.laps / LOOP
         u = w * t + TAU * self.phase
         a = u + 0.2 * np.sin(3 * u + self.seed * 9)
-        return a, w * (1 + 0.6 * np.cos(3 * u + self.seed * 9))       # angle, et sa vitesse
+        return a, w * (1 + 0.6 * np.cos(3 * u + self.seed * 9))       # angle, and its speed
 
     def speed(self, t):
-        """1 : allure moyenne ; de 0.4 (glisse) à 1.6 (poussée)"""
+        """1: average pace; from 0.4 (glide) to 1.6 (push)"""
         return self.angle(t)[1] / (TAU * self.laps / LOOP)
 
     def where(self, t):
-        """position dans l'espace, et sa dérivée (vitesse)"""
+        """position in space, and its derivative (velocity)"""
         a, w = self.angle(t)
         rx, ry_, rz_ = self.r
         bw = TAU * 3 / LOOP
@@ -176,7 +175,7 @@ class Axolotl:
         return p, v
 
     def frame(self, t):
-        """position, orientation (colonnes : avant, haut, gauche) et virage en cours"""
+        """position, orientation (columns: forward, up, left) and current turn"""
         p, v = self.where(t)
         f = v / np.linalg.norm(v)
         u = np.array([0.0, 1.0, 0.0]) - f[1] * f
@@ -184,15 +183,15 @@ class Axolotl:
         left = np.cross(u, f)
         _, v2 = self.where(t + 0.25)
         turn = float(np.clip(np.cross(v, v2)[1] / (np.dot(v, v) * 0.25 + 1e-9) * 0.35, -0.6, 0.6))
-        roll = -turn * 1.1                    # il se penche dans les virages
+        roll = -turn * 1.1                    # it leans into turns
         u, left = u * np.cos(roll) + left * np.sin(roll), left * np.cos(roll) - u * np.sin(roll)
         return p, np.stack([f, u, left], 1), turn
 
 
 
-# ── Les morceaux du modèle : chacun ajoute des points prêts à dessiner ──
-# rôle : 0 surface éclairée, 1 trait, 3 sourire, 4 nageoire,
-#        5 œil, 7 plume de branchie, 8 tige de branchie
+# ── Parts of the model: each one adds points ready to draw ──
+# role: 0 lit surface, 1 stroke, 3 smile, 4 fin,
+#       5 eye, 7 gill feather, 8 gill stalk
 class Batch:
     def __init__(self):
         self.parts = []
@@ -201,7 +200,7 @@ class Batch:
         P = np.asarray(P, np.float64).reshape(-1, 3)
         n = len(P)
 
-        def fit(x, width):                     # une valeur pour tous, ou une par point
+        def fit(x, width):                     # one value for all, or one per point
             x = np.asarray(x)
             shape = (n, width) if width else (n,)
             return x.reshape(shape) if x.size == np.prod(shape) else np.broadcast_to(x, shape)
@@ -213,9 +212,9 @@ class Batch:
 
 
 def spine(ax, t, turn, s):
-    """colonne vertébrale : onde de nage de gauche à droite + courbure dans les virages"""
+    """spine: side-to-side swimming wave + bending in turns"""
     beat = TAU * (22 * t / LOOP + ax.seed)
-    amp = 0.03 + 0.035 * ax.speed(t)           # la queue bat plus fort pendant les poussées
+    amp = 0.03 + 0.035 * ax.speed(t)           # the tail beats harder during pushes
     z = amp * s ** 1.6 * np.sin(beat - 7.0 * s) - turn * s ** 2 * 0.5 + 0.012 * np.sin(beat * 0.5) * (1 - s)
     y = 0.01 * np.sin(beat * 0.5 + 1 - 3 * s) * s
     return np.stack([0.42 - s, y, z], -1)
@@ -227,12 +226,12 @@ def spine_frame(C):
     U = np.array([0, 1.0, 0]) - T[:, 1:2] * T
     U /= np.linalg.norm(U, axis=1, keepdims=True)
     Z = np.cross(U, T)
-    return -T, U, Z                            # T vers la tête
+    return -T, U, Z                            # T towards the head
 
 
 def body(b, ax, t, turn, ns, na):
     sk = ax.skin
-    s = np.linspace(0, 1, ns) ** 1.15          # plus de points vers la tête
+    s = np.linspace(0, 1, ns) ** 1.15          # more points towards the head
     C = spine(ax, t, turn, s)
     T, U, Z = spine_frame(C)
     a = np.linspace(-np.pi, np.pi, na, endpoint=False)
@@ -241,34 +240,34 @@ def body(b, ax, t, turn, ns, na):
     hy, hz = ry(S), rz(S)
     sin, cos = np.sin(A), np.cos(A)
     P = C[k] + U[k] * (hy * sin)[..., None] + Z[k] * (hz * cos)[..., None]
-    # normale : ellipse de la section, + composante vers l'avant là où le corps s'élargit
+    # normal: ellipse of the cross-section, + a forward part where the body widens
     dr = np.gradient((ry(s) + rz(s)) / 2, s)[k]
     Nn = U[k] * (sin / np.maximum(hy, 1e-4))[..., None] + Z[k] * (cos / np.maximum(hz, 1e-4))[..., None]
     Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
     Nn = Nn + T[k] * np.clip(dr, -3, 3)[..., None] * 0.9
     S, A, sin, cos = S.ravel(), A.ravel(), sin.ravel(), cos.ravel()
-    # texture : lettres collées à la peau, sillons costaux sur les flancs, taches de rousseur
+    # texture: letters stuck to the skin, costal grooves on the flanks, freckles
     patch = np.floor(S * 150).astype(np.int64) * 92821 + np.floor((A + np.pi) / TAU * 44).astype(np.int64) * 68917
-    ci = ((patch ^ (patch >> 7)) * 2654435761 >> 11) % len(NAME)       # lettre au hasard, fixe sur la peau
+    ci = ((patch ^ (patch >> 7)) * 2654435761 >> 11) % len(NAME)       # random letter, fixed on the skin
     tone = np.zeros_like(S)
     groove = (S > 0.21) & (S < 0.5)
     tone -= np.where(groove, 0.22 * (0.5 + 0.5 * np.cos(TAU * (S - 0.21) * 38)) ** 6 * np.abs(cos), 0)
     h = (np.floor(S * 95).astype(int) * 7919 + np.floor((A + np.pi) * 7).astype(int) * 104729
          + int(ax.seed * 1e4)) % 997
-    tone -= np.where((h < 30) & (sin > 0.2) & (S < 0.6), 0.3, 0)       # taches de rousseur
-    tone += np.where(sin < -0.4, 0.08, 0)                               # ventre plus clair
+    tone -= np.where((h < 30) & (sin > 0.2) & (S < 0.6), 0.3, 0)       # freckles
+    tone += np.where(sin < -0.4, 0.08, 0)                               # lighter belly
     b.add(P, Nn, LETTERS[ci], np.stack([tone] * 3, -1), 0)
-    # le sourire : une ligne sur la lèvre, d'un coin à l'autre en passant par le museau
+    # the smile: a line on the lip, from one corner to the other through the snout
     u = np.linspace(-1, 1, 600)
-    ph = np.sign(u) * np.abs(u) ** 0.5        # points espacés régulièrement le long de la ligne
+    ph = np.sign(u) * np.abs(u) ** 0.5        # points evenly spaced along the line
     ms = 0.004 + 0.105 * ph ** 2
     kk = np.clip(np.searchsorted(s, ms), 0, ns - 1)
     sa = lip(ms)
     ca = np.sign(ph) * np.sqrt(1 - sa ** 2)
     line_pts = (C[kk] + U[kk] * (ry(ms) * sa * 1.05)[:, None] + Z[kk] * (rz(ms) * ca * 1.05)[:, None]
-                + T[kk] * (0.012 * np.clip(1 - ms / 0.1, 0, 1))[:, None])    # un peu en avant au museau
+                + T[kk] * (0.012 * np.clip(1 - ms / 0.1, 0, 1))[:, None])    # slightly forward at the snout
     smile = sk[0] * 0.75
-    b.add(line_pts, np.gradient(line_pts, axis=0), IDX["_"], smile, 3, False)     # direction : pour la lettre
+    b.add(line_pts, np.gradient(line_pts, axis=0), IDX["_"], smile, 3, False)     # direction: for the letter
     return C, T, U, Z, s
 
 
@@ -282,14 +281,14 @@ def fins(b, ax, C, T, U, s, ns):
         off = (ry(FS) * 0.9 + V * h) * (1 if up else -1)
         P = C[k] + U[k] * off[..., None]
         Nn = np.cross(U[k], T[k])
-        ray = ((FS * 45) % 1) < 0.35                    # rayons de la nageoire
+        ray = ((FS * 45) % 1) < 0.35                    # fin rays
         ch = np.where(V > 0.84, IDX["~"], np.where(ray, IDX["|"], np.where(V < 0.3, IDX[":"], IDX["."])))
         lum = (0.45 + 0.4 * V + 0.25 * ray)[..., None] * ax.skin[5]
         b.add(P, Nn, ch, lum, 4, False)
 
 
 def tube(b, pts, rad, n_len, n_round, kind=0, col=np.zeros(3), edge=True):
-    """membre en tube le long de pts (local), rayons rad"""
+    """tube-shaped limb along pts (local), radii rad"""
     pts, rad = np.asarray(pts, float), np.asarray(rad, float)
     u = np.linspace(0, len(pts) - 1, n_len)
     i = np.clip(u.astype(int), 0, len(pts) - 2)
@@ -309,7 +308,7 @@ def tube(b, pts, rad, n_len, n_round, kind=0, col=np.zeros(3), edge=True):
 
 
 def line(b, pts, n, col, kind):
-    """trait fin dans l'espace ; la lettre suivra sa pente à l'écran"""
+    """thin stroke in space; the letter will follow its slope on screen"""
     pts = np.asarray(pts, float)
     u = np.linspace(0, len(pts) - 1, n)
     i = np.clip(u.astype(int), 0, len(pts) - 2)
@@ -335,12 +334,12 @@ def sphere(m):
 
 def limbs(b, ax, t, C, T, U, Z, s, detail):
     sk = ax.skin
-    # ── yeux : petites sphères sombres et brillantes, sur le dessus des côtés de la tête ──
+    # ── eyes: small dark shiny spheres, on top of the sides of the head ──
     sph = sphere(max(60, int(700 * detail ** 2)))
     for side in (1, -1):
         e, _ = at(C, U, Z, s, 0.06, 0.52, side * 0.8)
         b.add(e + sph * 0.014, sph, IDX["●"], np.zeros(3), 5, False)
-    # ── pattes : repliées vers l'arrière pendant la nage, elles pagaient doucement ──
+    # ── legs: folded back while swimming, they paddle gently ──
     paddle = TAU * (11 * t / LOOP + ax.seed)
     for s0, l1, l2 in ((0.235, 0.075, 0.06), (0.47, 0.07, 0.055)):
         for side in (1, -1):
@@ -353,13 +352,13 @@ def limbs(b, ax, t, C, T, U, Z, s, detail):
             d2 /= np.linalg.norm(d2)
             foot = knee + d2 * l2
             tube(b, [root, knee, foot], [0.024, 0.017, 0.013], max(8, int(45 * detail)), max(6, int(16 * detail)))
-            for f in range(4):                 # doigts
+            for f in range(4):                 # toes
                 d3 = d2 + Z[k] * side * (f - 1.5) * 0.45 + U[k] * 0.1
                 d3 /= np.linalg.norm(d3)
                 line(b, [foot, foot + d3 * 0.03], max(3, int(10 * detail)), shade(sk, np.array(0.85)), 1)
-    # ── branchies : trois tiges de chaque côté, en plumeau, qui ondulent ──
+    # ── gills: three feathery stalks on each side, waving ──
     sway = TAU * (13 * t / LOOP + ax.seed)
-    flare = 0.15 * (1.6 - ax.speed(t))        # branchies plus déployées quand il glisse
+    flare = 0.15 * (1.6 - ax.speed(t))        # gills spread wider while gliding
     for side in (1, -1):
         for m_, (up, d_up, d_out, length) in enumerate(((0.75, 0.8, 0.45, 0.145), (0.35, 0.25, 0.8, 0.14),
                                                          (-0.05, -0.3, 0.72, 0.125))):
@@ -371,10 +370,10 @@ def limbs(b, ax, t, C, T, U, Z, s, detail):
                 p = p + d / np.linalg.norm(d) * length / 10
                 pts.append(p.copy())
             pts = np.array(pts)
-            # tige : quelques traits fins côte à côte (plus près = plus de traits)
+            # stalk: a few thin strokes side by side (closer = more strokes)
             for off in np.linspace(-0.004, 0.004, 1 + 2 * int(detail > 0.7)):
                 line(b, pts + U[k] * off, max(10, int(70 * detail)), sk[3], 8)
-            for st in range(2, 11):            # plumes, plus longues au milieu de la tige
+            for st in range(2, 11):            # feathers, longer in the middle of the stalk
                 d = pts[st] - pts[st - 1]
                 d /= np.linalg.norm(d)
                 size = np.sin(np.pi * st / 11.5)
@@ -388,10 +387,10 @@ def limbs(b, ax, t, C, T, U, Z, s, detail):
 
 
 def model(ax, t):
-    """tous les points d'un axolotl à l'instant t, placés dans l'espace"""
+    """all the points of an axolotl at time t, placed in space"""
     pos, R, turn = ax.frame(t)
-    dist = round(max(float(pos[2]), 0.5), 5)   # arrondi : même finesse à t et t + LOOP
-    px = F * ax.size / dist                    # longueur apparente à l'écran (pixels)
+    dist = round(max(float(pos[2]), 0.5), 5)   # rounded: same detail at t and t + LOOP
+    px = F * ax.size / dist                    # apparent length on screen (pixels)
     detail = float(np.clip(px / 900, 0.25, 1.6))
     ns, na = int(np.clip(px / 2.6, 50, 700)), int(np.clip(px / 3.6, 24, 320))
     b = Batch()
@@ -403,7 +402,7 @@ def model(ax, t):
 
 
 def light(ax, Pw, Nw, ch, col, kind):
-    """lettre et couleur finales de chaque point"""
+    """final letter and color of each point"""
     sk = ax.skin
     n = Nw / (np.linalg.norm(Nw, axis=1, keepdims=True) + 1e-9)
     view = -Pw / np.linalg.norm(Pw, axis=1, keepdims=True)
@@ -415,37 +414,37 @@ def light(ax, Pw, Nw, ch, col, kind):
     b = 0.3 + 0.48 * lam + 0.26 * fill ** 2 + 0.35 * spec
     out = col.astype(np.float32).copy()
     chars = ch.copy()
-    m = kind == 0                              # peau
+    m = kind == 0                              # skin
     bb = b[m] + col[m, 0]
     out[m] = shade(sk, bb)
     chars[m] = np.where(bb < 0.3, IDX["."], np.where(bb < 0.38, IDX[":"], np.where(bb < 0.46, IDX["+"], ch[m])))
     chars[m] = np.where((spec[m] > 0.8) & (ch[m] % 3 == 0), IDX["*"], chars[m])
-    m = kind == 4                              # nageoires : voile éclairé des deux côtés
+    m = kind == 4                              # fins: a veil lit from both sides
     out[m] = col[m] * (0.55 + 0.45 * np.abs(n[m] @ LIGHT))[:, None]
-    m = kind == 5                              # yeux : un reflet là où la lumière tape
+    m = kind == 5                              # eyes: a glint where the light hits
     glint = spec[m] > 0.3
     out[m] = np.where(glint[:, None], [255, 250, 250], [48, 10, 30])
     chars[m] = np.where(glint, IDX["°"], IDX["●"])
     return chars, np.clip(out, 0, 255)
 
 
-# ── Décor : neige marine et bulles, en 3D ────────────────────────────
+# ── Scenery: marine snow and bubbles, in 3D ──────────────────────────
 rng = np.random.default_rng(11)
 NSNOW = 520
 SNOW = np.c_[rng.uniform(-9, 9, NSNOW), rng.uniform(-6, 6, NSNOW), rng.uniform(1.2, 16, NSNOW)]
-SNOW_V = np.c_[rng.integers(-1, 2, NSNOW), rng.integers(1, 3, NSNOW)]      # tours par boucle (x, y)
+SNOW_V = np.c_[rng.integers(-1, 2, NSNOW), rng.integers(1, 3, NSNOW)]      # laps per loop (x, y)
 BUB = np.c_[rng.uniform(-6, 6, 26), rng.uniform(2.5, 13, 26), rng.uniform(0, 1, 26), rng.integers(1, 4, 26)]
 
 
 def decor(t):
     x = (SNOW[:, 0] + 9 + SNOW_V[:, 0] * 18 * t / LOOP) % 18 - 9
-    y = (SNOW[:, 1] + 6 - SNOW_V[:, 1] * 12 * t / LOOP) % 12 - 6          # la neige descend
+    y = (SNOW[:, 1] + 6 - SNOW_V[:, 1] * 12 * t / LOOP) % 12 - 6          # the snow falls
     z = SNOW[:, 2]
     near = z < 3.5
     ch = [np.where(near, IDX["•"], np.where(z < 8, IDX["·"], IDX["."]))]
     col = [fog(np.tile(rgb("#c8b8d8"), (NSNOW, 1)) * np.where(near, 0.45, 0.75)[:, None], z)]
     P = [np.c_[x, y, z]]
-    # bulles qui montent en se balançant ; plus proches = plus grosses
+    # bubbles rising and swaying; closer = bigger
     v = (BUB[:, 2] + BUB[:, 3] * t / LOOP) % 1
     bz = BUB[:, 1]
     P.append(np.c_[BUB[:, 0] + 0.15 * np.sin(TAU * (6 * t / LOOP + BUB[:, 2])), -6 + 12 * v, bz])
@@ -454,25 +453,25 @@ def decor(t):
     return np.concatenate(P), np.concatenate(ch), np.concatenate(col)
 
 
-SCHOOL = [   # couleur, taille, centre du trajet (x, y, z), rayons (x, y, z), tours, départ, penché, graine
-    Axolotl("lilas", 1.95, (-1.5, 2.6, 12.5), (6.0, 0.4, 2.0), 2, 0.15, 0.4, 0.11),
-    Axolotl("rose", 1.95, (1.5, -2.8, 12.0), (6.0, 0.4, 2.0), 1, 0.6, 2.0, 0.71),
-    Axolotl("lilas", 2.25, (-1.0, 1.3, 7.5), (4.4, 0.3, 2.0), 1, 0.1, 0.2, 0.83),
-    Axolotl("peche", 2.5, (0.6, -1.25, 4.4), (3.0, 0.2, 1.3), 1, 0.85, 1.3, 0.47),
-    Axolotl("rose", 2.6, (-0.2, 0.55, 3.4), (2.7, 0.2, 1.15), 1, 0.33, 0.9, 0.27),
-    # celui-ci passe devant pendant que le grand rose est hors champ (vers 16 s)
-    Axolotl("or", 2.3, (0.3, -0.4, 6.0), (3.4, 0.2, 1.6), 1, 0.1, 2.6, 0.59),
+SCHOOL = [   # color, size, path center (x, y, z), radii (x, y, z), laps, start, tilt, seed
+    Axolotl("lilac", 1.95, (-1.5, 2.6, 12.5), (6.0, 0.4, 2.0), 2, 0.15, 0.4, 0.11),
+    Axolotl("pink", 1.95, (1.5, -2.8, 12.0), (6.0, 0.4, 2.0), 1, 0.6, 2.0, 0.71),
+    Axolotl("lilac", 2.25, (-1.0, 1.3, 7.5), (4.4, 0.3, 2.0), 1, 0.1, 0.2, 0.83),
+    Axolotl("peach", 2.5, (0.6, -1.25, 4.4), (3.0, 0.2, 1.3), 1, 0.85, 1.3, 0.47),
+    Axolotl("pink", 2.6, (-0.2, 0.55, 3.4), (2.7, 0.2, 1.15), 1, 0.33, 0.9, 0.27),
+    # this one passes in front while the big pink one is off screen (around 16 s)
+    Axolotl("gold", 2.3, (0.3, -0.4, 6.0), (3.4, 0.2, 1.6), 1, 0.1, 2.6, 0.59),
 ]
 
 
-# ── Rendu d'une image ────────────────────────────────────────────────
+# ── Rendering one frame ──────────────────────────────────────────────
 def screen(P):
     z = P[:, 2]
     return W / 2 + F * P[:, 0] / z, H / 2 - F * P[:, 1] / z, z
 
 
 def cells(t):
-    """grille des lettres et couleurs à l'instant t"""
+    """grid of letters and colors at time t"""
     acc = []
     P, ch, col = decor(t)
     keep = P[:, 2] > 0.6
@@ -485,7 +484,7 @@ def cells(t):
         Pw, Nw, ch, col, kind, edge = Pw[keep], Nw[keep], ch[keep], col[keep], kind[keep], edge[keep]
         chars, out = light(ax, Pw, Nw, ch, col, kind)
         x, y, z = screen(Pw)
-        for k_, fn in ((1, line_char), (8, line_char), (7, frond_char), (3, smile_char)):   # traits : la lettre suit la pente
+        for k_, fn in ((1, line_char), (8, line_char), (7, frond_char), (3, smile_char)):   # strokes: the letter follows the slope
             m = kind == k_
             if m.any():
                 ex, ey, _ = screen(Pw[m] + Nw[m] * 0.05)
@@ -499,7 +498,7 @@ def cells(t):
     ok = (i >= 0) & (i < ROWS) & (j >= 0) & (j < COLS)
     cell = (i * COLS + j)[ok]
     z, ch, col, obj, nx, ny, edge = z[ok], ch[ok], col[ok], obj[ok], nx[ok], ny[ok], edge[ok]
-    order = np.lexsort((z, cell))              # par case, du plus proche au plus loin
+    order = np.lexsort((z, cell))              # per cell, from nearest to farthest
     first = order[np.r_[True, cell[order][1:] != cell[order][:-1]]]
     c = cell[first]
     g = {}
@@ -511,7 +510,7 @@ def cells(t):
     gcol = np.zeros((ROWS * COLS, 3), np.float32)
     gcol[c] = col[first]
     gcol = gcol.reshape(ROWS, COLS, 3)
-    # contours : une case de peau dont un voisin est vide ou plus loin devient un trait
+    # outlines: a skin cell whose neighbour is empty or farther becomes a stroke
     border = np.zeros((ROWS, COLS), bool)
     for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         nb_obj = np.roll(np.roll(g["obj"], di, 0), dj, 1)
@@ -536,7 +535,7 @@ def image(ch, col):
 
 def render(t):
     img = image(*cells(t))
-    # lueur : deux flous ajoutés à l'image (calculés en petit, pour aller vite)
+    # glow: two blurs added to the image (computed small, to be fast)
     base = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
     small = base.resize((W // 4, H // 4), Image.BILINEAR)
     glow = 0.0
@@ -547,14 +546,14 @@ def render(t):
 
 
 def check():
-    """la boucle est exacte : même image à t et t + LOOP, aux arrondis près
-    (quelques cases sur 17 000 peuvent basculer ; d'une image à la suivante, des centaines changent)"""
+    """the loop is exact: same frame at t and t + LOOP, up to rounding
+    (a few cells out of 17,000 may flip; from one frame to the next, hundreds change)"""
     for t in (0.0, 3.3, 17.2, 29.9):
         a = cells(t)[0]
         same = (a == cells(t + LOOP)[0]).mean()
         step = (a == cells(t + 1 / FPS)[0]).mean()
-        assert 1 - same < 0.004 and 1 - same < (1 - step) / 5, f"boucle inexacte à t={t}"
-    print("boucle exacte")
+        assert 1 - same < 0.004 and 1 - same < (1 - step) / 5, f"inexact loop at t={t}"
+    print("exact loop")
 
 
 def main():
@@ -583,7 +582,7 @@ def main():
                 print(f"  {k}/{count}", flush=True)
     enc.stdin.close()
     if enc.wait():
-        sys.exit("ffmpeg a échoué")
+        sys.exit("ffmpeg failed")
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ default-timeout=6000
 anchor=top-right
 layer=overlay
 
-# Couleurs du thème (écrites par theme.sh)
+# Theme colors (written by theme.sh)
 include=~/.local/state/rice/mako
 
 [urgency=critical]

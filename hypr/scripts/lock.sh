@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verrouille l'écran. En mode tablette, affiche aussi le clavier virtuel pour le mot de passe.
+# Locks the screen. In tablet mode, also shows the on-screen keyboard for the password.
 
 pidof hyprlock >/dev/null && exit 0
 HERE="$(dirname "$(readlink -f "$0")")"

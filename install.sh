@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe le rice Hyprland pour Framework Laptop 12 sous Arch.
+# Installs the Hyprland rice for the Framework Laptop 12 on Arch.
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
@@ -18,57 +18,72 @@ PACKAGES=(
     bluez bluez-utils blueman nautilus
 )
 
-echo "→ Installation des paquets (pacman)"
+echo "→ Installing packages (pacman)"
 sudo pacman -S --needed "${PACKAGES[@]}"
 
-echo "→ Liens symboliques ~/.config → $SRC"
+echo "→ Symlinks ~/.config → $SRC"
 stamp="$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$CFG"
 chmod +x "$SRC"/hypr/scripts/*.sh
 for d in hypr waybar kitty fuzzel mako rofi; do
-    # Déjà relié à ce dossier : rien à faire
+    # Already linked to this folder: nothing to do
     [ "$(readlink -f "$CFG/$d")" = "$SRC/$d" ] && continue
     if [ -e "$CFG/$d" ] || [ -L "$CFG/$d" ]; then
         mv "$CFG/$d" "$CFG/$d.bak-$stamp"
-        echo "   sauvegarde : $CFG/$d.bak-$stamp"
+        echo "   backup: $CFG/$d.bak-$stamp"
     fi
     ln -s "$SRC/$d" "$CFG/$d"
 done
 
-# CLAUDE.md global (présent seulement dans le repo privé)
+# Global CLAUDE.md (only in the private repo)
 if [ -f "$SRC/claude/CLAUDE.md" ]; then
     mkdir -p "$HOME/.claude"
     [ -e "$HOME/.claude/CLAUDE.md" ] && [ ! -L "$HOME/.claude/CLAUDE.md" ] && mv "$HOME/.claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md.bak-$stamp"
     ln -sfn "$SRC/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
 fi
 
-echo "→ Script de bascule de session accessible depuis GNOME aussi"
+echo "→ Session switch script, reachable from GNOME too"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$SRC/hypr/scripts/switch-session.sh" "$HOME/.local/bin/switch-session"
 
-echo "→ Fonctions de terminal du rice dans ~/.bashrc"
+echo "→ The rice's terminal functions in ~/.bashrc"
 grep -qs 'kitty/rice.bash' "$HOME/.bashrc" || \
-    echo "[ -f \"$SRC/kitty/rice.bash\" ] && . \"$SRC/kitty/rice.bash\"   # fonctions du rice" >> "$HOME/.bashrc"
+    echo "[ -f \"$SRC/kitty/rice.bash\" ] && . \"$SRC/kitty/rice.bash\"   # rice functions" >> "$HOME/.bashrc"
 
-echo "→ Dossiers des fonds d'écran et thème de départ"
+echo "→ Wallpaper folders, starting theme and language"
 mkdir -p "$HOME/Pictures/Wallpapers/static" "$HOME/Pictures/Wallpapers/animated"
-# Applis GTK3 (blueman, pavucontrol…) en sombre, comme le reste
+# GTK3 apps (blueman, pavucontrol…) in dark mode, like the rest
 if ! grep -qs prefer-dark "$CFG/gtk-3.0/settings.ini"; then
     mkdir -p "$CFG/gtk-3.0"
     [ -s "$CFG/gtk-3.0/settings.ini" ] || echo "[Settings]" > "$CFG/gtk-3.0/settings.ini"
     sed -i '/^\[Settings\]/a gtk-application-prefer-dark-theme=1' "$CFG/gtk-3.0/settings.ini"
 fi
 
-# Les dossiers s'ouvrent dans Fichiers
+# Folders open in Files
 xdg-mime default org.gnome.Nautilus.desktop inode/directory
 
-# Bluetooth : service au démarrage, icône de blueman masquée (la barre a déjà la sienne)
+# Bluetooth: service at startup, blueman's icon hidden (the bar already has one)
 sudo systemctl enable --now bluetooth
 gsettings set org.blueman.general plugin-list "['!StatusNotifierItem']"
 
 [ -f "$HOME/.local/state/rice/theme" ] || "$SRC/hypr/scripts/theme.sh" bubblegum
+[ -f "$CFG/rice/lang" ] || { mkdir -p "$CFG/rice"; echo en > "$CFG/rice/lang"; }
+"$SRC/hypr/scripts/language.sh" apply
 
-# Bouton stylet du mode tablette utilisable au doigt
+# "Language" entry in the launcher, to switch between English and French
+mkdir -p "$HOME/.local/share/applications"
+cat > "$HOME/.local/share/applications/rice-language.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Language
+Comment=Rice language: English or French
+Exec=$SRC/hypr/scripts/language.sh
+Icon=preferences-desktop-locale
+Categories=Settings;
+Keywords=langue;language;english;français;french;
+DESKTOP
+
+# Tablet mode stylus button usable with a finger
 sudo bash "$SRC/hypr/tablet/tactile-install.sh"
 
 mkdir -p "$HOME/Images"
@@ -76,17 +91,19 @@ sudo systemctl enable --now power-profiles-daemon.service || true
 
 cat <<'EOF'
 
-Terminé.
+Done.
 
-À faire à la main :
-  • Fonds animés, depuis l'AUR : yay -S mpvpaper
-  • Notes au stylet (facultatif) : sudo pacman -S rnote
-  • Vue d'ensemble (SUPER deux fois) : bash hypr/expo/build.sh
-  • Fonds d'écran : bash hypr/wallpapers/build.sh, hypr/goldfish/build.sh et hypr/skipped/build.sh
-  • Appui long sur le bouton d'alimentation = éteindre : sudo bash hypr/power/install.sh
-  • Jouer à sa Xbox à distance (facultatif) : bash hypr/xbox/install.sh
-  • Partage de fichiers (SUPER + S) : flatpak install flathub org.localsend.localsend_app
-  • Raccourci GNOME pour revenir sur Hyprland : Paramètres → Clavier → Raccourcis
-    personnalisés, commande : switch-session hyprland
-  • Déconnecte-toi puis choisis « Hyprland » dans GDM.
+To do by hand:
+  • Animated wallpapers, from the AUR: yay -S mpvpaper
+  • Stylus notes (optional): sudo pacman -S rnote
+  • Workspace overview (SUPER twice): bash hypr/expo/build.sh
+  • Wallpapers: bash hypr/wallpapers/build.sh, hypr/axolotl/build.sh, hypr/goldfish/build.sh
+    and hypr/skipped/build.sh
+  • Long press on the power button = shut down: sudo bash hypr/power/install.sh
+  • Play your Xbox remotely (optional): bash hypr/xbox/install.sh
+  • File sharing (SUPER + S): flatpak install flathub org.localsend.localsend_app
+  • GNOME shortcut to go back to Hyprland: Settings → Keyboard → Custom
+    shortcuts, command: switch-session hyprland
+  • Log out, then pick "Hyprland" in GDM.
+  • French instead of English: "Language" in the launcher (SUPER + Space).
 EOF

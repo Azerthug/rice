@@ -1,6 +1,6 @@
-/* Squeekboard réserve sa place à l'écran et repousse les fenêtres, sans option pour l'éviter.
- * Ce module, chargé par lui seul (LD_PRELOAD, voir osk.sh), remplace la zone réservée par 0 :
- * le clavier se superpose alors aux fenêtres. Toutes les autres requêtes passent telles quelles.
+/* Squeekboard reserves its space on screen and pushes windows away, with no option to avoid it.
+ * This module, loaded by it alone (LD_PRELOAD, see osk.sh), replaces the reserved area with 0:
+ * the keyboard then sits over the windows. All other requests go through unchanged.
  */
 #include <stdarg.h>
 #include <stdint.h>
@@ -29,7 +29,7 @@ struct wl_proxy *wl_proxy_marshal_flags(struct wl_proxy *proxy, uint32_t opcode,
         case 'n': args[n++].o = va_arg(ap, struct wl_object *); break;
         case 'a': args[n++].a = va_arg(ap, struct wl_array *); break;
         case 'h': args[n++].h = va_arg(ap, int32_t); break;
-        }                       /* chiffres et '?' : version et « peut être nul » */
+        }                       /* digits and '?': version and "may be null" */
     }
     va_end(ap);
 

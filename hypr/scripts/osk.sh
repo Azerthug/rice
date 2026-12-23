@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
-# Clavier virtuel Squeekboard : osk.sh [show|hide|toggle]   (daemon : le lance sans l'afficher)
-# En mode tablette il tourne déjà ; sinon il est lancé à la demande.
+# Squeekboard on-screen keyboard: osk.sh [show|hide|toggle]   (daemon: starts it without showing it)
+# In tablet mode it is already running; otherwise it is started on demand.
+. "$(dirname "$(readlink -f "$0")")/../lib/i18n.sh"
 
 if ! command -v squeekboard >/dev/null; then
-    notify-send "Clavier virtuel" "Squeekboard n'est pas installé (sudo pacman -S squeekboard)"
+    notify-send "$(t "On-screen keyboard")" "$(t "Squeekboard is not installed (sudo pacman -S squeekboard)")"
     exit 1
 fi
 
 if [ "${1:-}" = daemon ]; then
-    # Taille : 1 = hauteur d'origine (écrasée sur cet écran)
+    # Size: 1 = original height (squashed on this screen)
     gsettings set sm.puri.Squeekboard scale-in-horizontal-screen-orientation 1.5
     gsettings set sm.puri.Squeekboard scale-in-vertical-screen-orientation 1.15
-    # Config GTK à part, écrite par theme.sh ; les réglages système (AZERTY) restent partagés
+    # Separate GTK config, written by theme.sh; system settings (AZERTY) stay shared
     conf="$HOME/.local/state/rice/osk"
     mkdir -p "$conf"
     [ -e "$conf/dconf" ] || ln -s "${XDG_CONFIG_HOME:-$HOME/.config}/dconf" "$conf/dconf"
-    # Superposé aux fenêtres au lieu de les repousser (voir tablet/overlay.c)
+    # Drawn over windows instead of pushing them away (see tablet/overlay.c)
     src="$(dirname "$(readlink -f "$0")")/../tablet/overlay.c"
     lib="$conf/overlay.so"
     if [ "$src" -nt "$lib" ]; then

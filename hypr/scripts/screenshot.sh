@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# SUPER + Maj + S : sélection d'une zone tout de suite, et un panneau discret à gauche de l'écran
-# (il se déplie au survol) pour choisir photo ou vidéo, zone, fenêtre ou écran entier.
-# Tout est dans hypr/capture/capture.py ; ce script gère juste les cas « déjà en cours ».
+# SUPER + Shift + S: select an area right away, with a discreet panel on the left edge of the screen
+# (it unfolds on hover) to choose photo or video, area, window or the whole screen.
+# Everything is in hypr/capture/capture.py; this script only handles the "already running" cases.
+. "$HOME/.config/hypr/lib/i18n.sh"
 
-# Une vidéo est en cours : le raccourci l'arrête (wf-recorder finit proprement le fichier sur SIGINT)
+# A video is being recorded: the shortcut stops it (wf-recorder finishes the file cleanly on SIGINT)
 if pid="$(pgrep -x wf-recorder)"; then
     kill -INT $pid
-    notify-send -t 4000 "Vidéo enregistrée" "Dans $(xdg-user-dir VIDEOS 2>/dev/null | sed "s|^$HOME|~|")"
+    notify-send -t 4000 "$(t "Video saved")" "$(t "In") $(xdg-user-dir VIDEOS 2>/dev/null | sed "s|^$HOME|~|")"
     exit 0
 fi
-# L'outil est déjà ouvert : on n'en ouvre pas un deuxième
+# The tool is already open: don't open a second one
 pgrep -f "capture/capture.py" >/dev/null && exit 0
 exec python3 "$HOME/.config/hypr/capture/capture.py"

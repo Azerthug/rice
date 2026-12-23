@@ -1,4 +1,4 @@
-/* Pages internes de Zen (nouvel onglet, réglages, modules…). Les sites ne sont pas touchés. */
+/* Zen's internal pages (new tab, settings, add-ons…). Websites are not touched. */
 @-moz-document url-prefix("about:"), url-prefix("chrome://") {
     :root {
         --zen-primary-color: var(--rice-accent) !important;

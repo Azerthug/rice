@@ -1,4 +1,4 @@
-/* Couleurs du thème (écrites par theme.sh) */
+/* Theme colors (written by theme.sh) */
 @import url("../../.local/state/rice/waybar.css");
 
 * {
@@ -14,7 +14,7 @@ window#waybar {
     color: @text;
 }
 
-/* Blocs : chaque groupe de modules est une "pilule" */
+/* Blocks: each group of modules is a "pill" */
 #custom-wsgrid,
 #window,
 #clock,
@@ -56,5 +56,5 @@ tooltip {
     border-radius: 10px;
 }
 
-/* Bureau vide : pas d'îlot sans nom de fenêtre */
+/* Empty desktop: no island without a window name */
 window#waybar.empty #window { background: transparent; padding: 0; }

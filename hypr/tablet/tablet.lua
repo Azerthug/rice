@@ -1,11 +1,11 @@
--- Réglages du mode tablette, appliqués par-dessus hyprland.lua.
--- Repasser en mode PC recharge la config sans ce fichier : rien à annuler ici.
+-- Tablet mode settings, applied on top of hyprland.lua.
+-- Going back to laptop mode reloads the config without this file: nothing to undo here.
 hl.config({
     general = {
-        layout = "monocle",      -- une fenêtre à la fois
+        layout = "monocle",      -- one window at a time
         gaps_in = 0,
-        -- Les bords gauche et droit servent à glisser d'un espace à l'autre :
-        -- la zone tactile a exactement la largeur de ces marges.
+        -- The left and right edges are for swiping from one workspace to another:
+        -- the touch area is exactly as wide as these margins.
         gaps_out = { top = 0, right = 12, bottom = 0, left = 12 },
     },
     decoration = { rounding = 0, inactive_opacity = 1.0 },

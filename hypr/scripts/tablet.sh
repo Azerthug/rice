@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Mode tablette : une fenêtre à la fois, barre tactile, gestes, clavier virtuel, rotation.
+# Tablet mode: one window at a time, touch bar, gestures, on-screen keyboard, rotation.
 #
 #   tablet.sh on|off|toggle
-#   tablet.sh sync        relance l'interface si le mode est actif (démarrage)
-#   tablet.sh rotate      applique l'orientation du capteur (si mode actif et non verrouillée)
+#   tablet.sh sync        restarts the interface if the mode is on (at startup)
+#   tablet.sh rotate      applies the sensor orientation (if the mode is on and not locked)
 #
-# Lancé automatiquement quand l'écran est replié ou déplié (voir hyprland.lua).
+# Run automatically when the screen is folded or unfolded (see hyprland.lua).
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -15,13 +15,13 @@ ON="$RUN/rice-tablet"
 exec 9>"$RUN/rice-tablet.lock"
 flock 9
 
-stop() {  # nom du fichier pid, texte attendu dans la commande
+stop() {  # pid file name, text expected in the command
     local pid; pid="$(cat "$RUN/$1.pid" 2>/dev/null)"
     if [ -n "$pid" ] && tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null | grep -q "$2"; then kill "$pid"; fi
     rm -f "$RUN/$1.pid"
 }
 
-start() {  # nom du fichier pid, texte attendu, commande…
+start() {  # pid file name, expected text, command…
     local name="$1" match="$2"; shift 2
     stop "$name" "$match"
     setsid "$@" 9>&- </dev/null >"$RUN/$name.log" 2>&1 &
@@ -54,7 +54,7 @@ off() {
     rm -f "$ON" "$RUN/rice-rotation" "$RUN/rice-stylus"
     stop rice-tablet-shell tablet/shell.py
     stop rice-osk 'squeekboard\|osk.sh daemon'
-    hyprctl reload >/dev/null      # remet les réglages PC, l'orientation normale et le tactile
+    hyprctl reload >/dev/null      # restores the laptop settings, normal orientation and touch
 }
 
 case "${1:-}" in
@@ -63,5 +63,5 @@ case "${1:-}" in
     toggle) if [ -e "$ON" ]; then off; else on; fi ;;
     sync)   [ ! -e "$ON" ] || ui ;;
     rotate) rotate ;;
-    *) echo "Usage : $0 on|off|toggle|sync|rotate" >&2; exit 1 ;;
+    *) echo "Usage: $0 on|off|toggle|sync|rotate" >&2; exit 1 ;;
 esac

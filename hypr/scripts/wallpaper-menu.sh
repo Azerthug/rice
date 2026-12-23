@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Menu des fonds d'écran et des thèmes (SUPER + W), avec rofi.
-# Ajouter un fond : le déposer dans ~/Pictures/Wallpapers/static ou animated.
+# Wallpaper and theme menu (SUPER + W), with rofi.
+# To add a wallpaper: drop it in ~/Pictures/Wallpapers/static or animated.
 
 SELF="$(readlink -f "$0")"
 HERE="$(dirname "$SELF")"
@@ -9,7 +9,8 @@ STATE="$HOME/.local/state/rice"
 THUMBS="$HOME/.cache/rice/thumbs"
 mkdir -p "$DIR/static" "$DIR/animated" "$THUMBS" "$STATE"
 
-row() {  # nom, icône, info, actif
+. "$(dirname "$(readlink -f "$0")")/../lib/i18n.sh"
+row() {  # name, icon, info, active
     printf '%s\0icon\x1f%s\x1finfo\x1f%s\x1factive\x1f%s\n' "$1" "$2" "$3" "$4"
 }
 
@@ -34,7 +35,7 @@ list_files() {
     mapfile -d '' -t files < <(find -L "$DIR/$1" -maxdepth 1 -type f -regextype posix-extended \
         -iregex ".*\.($2)" ! -name $'*\n*' -print0 | sort -z)
     if [ "${#files[@]}" = 0 ]; then
-        printf 'Vide : dépose des fichiers dans ~/Pictures/Wallpapers/%s\0nonselectable\x1ftrue\n' "$1"
+        printf '%s ~/Pictures/Wallpapers/%s\0nonselectable\x1ftrue\n' "$(t "Empty: drop files in")" "$1"
         return
     fi
     printf '%s\0' "${files[@]}" | xargs -0 -n1 -P4 "$SELF" --thumb
@@ -57,11 +58,12 @@ list_themes() {
 
 [ "${1:-}" = --thumb ] && { make_thumb "$2"; exit 0; }
 
-# Lancé normalement : ouvrir le menu. Lancé par rofi (ROFI_RETV) : remplir un onglet.
+# Run normally: open the menu. Run by rofi (ROFI_RETV): fill a tab.
 if [ -z "${ROFI_RETV:-}" ]; then
-    pkill -x rofi && exit 0      # SUPER + W une deuxième fois : fermer
-    exec rofi -show Statique -show-icons -theme "$HOME/.config/rofi/wallpaper.rasi" \
-        -modes "Statique:$SELF static,Animé:$SELF animated,Thème:$SELF theme"
+    pkill -x rofi && exit 0      # SUPER + W a second time: close
+    still="$(t "Static")" moving="$(t "Animated")" theme="$(t "Theme")"
+    exec rofi -show "$still" -show-icons -theme "$HOME/.config/rofi/wallpaper.rasi" \
+        -modes "$still:$SELF static,$moving:$SELF animated,$theme:$SELF theme"
 fi
 
 if [ "$ROFI_RETV" = 1 ]; then

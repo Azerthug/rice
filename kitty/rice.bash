@@ -1,8 +1,8 @@
-# Fonctions de terminal du rice, chargées par ~/.bashrc (voir install.sh).
+# The rice's terminal functions, loaded by ~/.bashrc (see install.sh).
 
-# cmatrix peint son fond avec la couleur n°0 du thème, plus claire que le fond
-# de kitty : ça dessinait un rectangle opaque. Le temps de cmatrix, la couleur
-# n°0 prend la couleur du fond (que kitty laisse transparente), puis revient.
+# cmatrix paints its background with the theme's color 0, lighter than kitty's
+# background: that drew an opaque rectangle. While cmatrix runs, color 0 takes
+# the background color (which kitty leaves transparent), then goes back.
 cmatrix() {
     local bg
     bg=$(sed -n 's/^background //p' "$HOME/.local/state/rice/kitty.conf" 2>/dev/null)

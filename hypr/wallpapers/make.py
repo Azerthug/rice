@@ -1,4 +1,4 @@
-"""Crée les fonds d'écran statiques du rice, en 1920x1200 : make.py DOSSIER [nom…]"""
+"""Creates the rice's static wallpapers, in 1920x1200: make.py FOLDER [name…]"""
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -7,18 +7,18 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1920, 1200
-CW, CH = 9, 15                                   # cellule d'une lettre, comme GOLDFISH
+CW, CH = 9, 15                                   # one letter's cell, like GOLDFISH
 FONT = "/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Regular.ttf"
 RAMP = " .,:;+=xoa#&%$@"
 
 
-# ── Outils ───────────────────────────────────────
+# ── Tools ────────────────────────────────────────
 def hexa(*codes):
     return np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in codes], float)
 
 
 def gradient(colors, v):
-    """couleur le long d'une palette, v entre 0 et 1"""
+    """color along a palette, v between 0 and 1"""
     v = np.clip(v, 0, 1) * (len(colors) - 1)
     i = np.minimum(v.astype(int), len(colors) - 2)
     f = (v - i)[..., None]
@@ -26,7 +26,7 @@ def gradient(colors, v):
 
 
 def noise(h, w, beta, seed, low=1.0):
-    """bruit doux (spectre en 1/f^beta), entre -1 et 1"""
+    """soft noise (1/f^beta spectrum), between -1 and 1"""
     rng = np.random.default_rng(seed)
     f = np.hypot(np.fft.fftfreq(h)[:, None] * h, np.fft.rfftfreq(w)[None] * w * h / w)
     amp = np.where(f < low, 0, 1 / np.maximum(f, 1) ** beta)
@@ -40,13 +40,13 @@ def smooth(a, b, x):
 
 
 def finish(img, seed=0, grain=1.6):
-    """léger grain, pour éviter les bandes dans les dégradés"""
+    """light grain, to avoid banding in the gradients"""
     img = img + np.random.default_rng(seed).normal(0, grain, img.shape[:2])[..., None]
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
 def grid(sub=3):
-    """centres des sous-points de chaque lettre, en pixels"""
+    """centers of each letter's sub-points, in pixels"""
     rows, cols = H // CH, W // CW
     y = (np.arange(rows * sub) + 0.5) * CH / sub
     x = (np.arange(cols * sub) + 0.5) * CW / sub
@@ -54,7 +54,7 @@ def grid(sub=3):
 
 
 def ascii_art(lum, color, back, glow=0.9, sub=3, seed=1):
-    """dessine une image en lettres, avec une lueur"""
+    """draws an image in letters, with a glow"""
     rows, cols = H // CH, W // CW
     mean = lambda a: a.reshape(rows, sub, cols, sub, -1).mean((1, 3))
     lum, color = np.clip(mean(lum)[..., 0], 0, 1), mean(color)
@@ -69,7 +69,7 @@ def ascii_art(lum, color, back, glow=0.9, sub=3, seed=1):
     idx[lum < 0.02] = 0
     mask = np.array(tiles)[idx].transpose(0, 2, 1, 3).reshape(rows * CH, cols * CW)
     ink = np.repeat(np.repeat(color * (0.35 + 0.65 * lum[..., None]), CH, 0), CW, 1) * mask[..., None]
-    ink = np.pad(ink, ((0, H - rows * CH), (0, W - cols * CW), (0, 0)))      # 1920 n'est pas un multiple de 9
+    ink = np.pad(ink, ((0, H - rows * CH), (0, W - cols * CW), (0, 0)))      # 1920 is not a multiple of 9
     layer = Image.fromarray(np.clip(ink, 0, 255).astype(np.uint8))
     out = back + ink
     for radius, k in ((4, 0.7), (22, 0.9)):
@@ -77,9 +77,9 @@ def ascii_art(lum, color, back, glow=0.9, sub=3, seed=1):
     return out
 
 
-# ── Pour tes goûts ──────────────────────
-def meduses():
-    """méduses en ASCII, aux couleurs Bubblegum"""
+# ── For your taste ───────────────────────
+def jellyfish():
+    """ASCII jellyfish, in the Bubblegum colors"""
     X, Y = grid()
     lum = np.zeros_like(X)
     tint = np.zeros_like(X)
@@ -96,7 +96,7 @@ def meduses():
         shade += 0.35 * np.exp(-((v - skirt + 0.05) / 0.045) ** 2)
         new = np.where(inside, shade, 0) * power
         t = np.where(inside, 0.25 + 0.5 * (v + 0.8), 0)
-        for k in range(17):                      # filaments
+        for k in range(17):                      # tentacles
             x0 = -0.9 + 1.8 * k / 16
             length = rng.uniform(1.5, 2.9)
             s = np.clip((v - 0.1) / length, 0, 1)
@@ -104,7 +104,7 @@ def meduses():
             line = np.exp(-((u - path) / (0.020 + 4 / r * 0.5)) ** 2) * (v > 0.1) * (v < 0.1 + length) * (1 - s) ** 0.8
             new = np.maximum(new, 0.62 * line * power)
             t = np.where(line > 0.2, 0.6 + 0.4 * s, t)
-        for k in range(4):                       # bras, plus épais et froissés
+        for k in range(4):                       # arms, thicker and crinkled
             length = rng.uniform(1.2, 1.9)
             s = np.clip((v - 0.05) / length, 0, 1)
             path = (-0.27 + 0.18 * k) * (1 + 0.4 * s) + 0.12 * np.sin(v * 3 + k * 1.4) * s
@@ -124,7 +124,7 @@ def meduses():
 
 
 def dunes():
-    """collines douces au crépuscule, du rose au violet"""
+    """soft hills at dusk, from pink to purple"""
     yy, xx = np.mgrid[0:H, 0:W].astype(float)
     img = gradient(hexa("2b1f4a", "6b4a8c", "c77fb5", "ffb3cf", "ffd9d0"), yy / (H * 0.68))
     d = np.hypot(xx - 1330, yy - 520)
@@ -148,8 +148,8 @@ def dunes():
     return finish(img, 2, 2.2)
 
 
-def lune():
-    """lune ASCII au-dessus d'une mer calme"""
+def moon():
+    """ASCII moon above a calm sea"""
     X, Y = grid()
     cx, cy, r, sea = 1290, 400, 235, 790
     d = np.hypot(X - cx, Y - cy) / r
@@ -178,13 +178,13 @@ def lune():
     return finish(ascii_art(lum, gradient(hexa("fff4ea", "ffd0e2", "cdb9f5", "7f86d8"), tint), back, 0.7))
 
 
-# ── Pour mon plaisir ─────────────────────────────
-def attracteur():
-    """attracteur de Peter de Jong : quatre nombres, deux sinus, et tout ça en sort"""
+# ── For my own fun ───────────────────────────────
+def attractor():
+    """Peter de Jong attractor: four numbers, two sines, and all of this comes out"""
     a, b, c, d = 1.641, 1.902, 0.316, 1.525
     rng = np.random.default_rng(0)
     x, y = rng.uniform(-1, 1, (2, 400_000))
-    s = 2                                        # suréchantillonnage
+    s = 2                                        # supersampling
     w, h = W * s, H * s
     count, hue = np.zeros(w * h), np.zeros(w * h)
     for i in range(260):
@@ -207,13 +207,13 @@ def attracteur():
 
 
 def relief():
-    """carte d'une île qui n'existe pas, en courbes de niveau"""
+    """map of an island that doesn't exist, in contour lines"""
     n = noise(H, W, 2.5, 77, low=1) + 0.25 * noise(H, W, 2.4, 78, low=4)
     v = (n - n.min()) / (n.max() - n.min())
     z = v * 34
     gy, gx = np.gradient(z)
     slope = np.hypot(gx, gy) + 1e-4
-    dist = np.abs(z - np.round(z)) / slope          # distance à la courbe, en pixels
+    dist = np.abs(z - np.round(z)) / slope          # distance to the line, in pixels
     major = np.round(z).astype(int) % 5 == 0
     line = np.where(major, smooth(1.9, 0.7, dist), 0.50 * smooth(1.3, 0.3, dist))
     shade = np.clip((-gx - gy) / 0.10, -1, 1) * 0.10
@@ -223,7 +223,7 @@ def relief():
 
 
 def penrose():
-    """pavage de Penrose : il remplit le plan sans jamais se répéter"""
+    """Penrose tiling: it fills the plane without ever repeating"""
     phi = (1 + 5 ** 0.5) / 2
     s = 2
     center = complex(W * 0.36 * s, H * 0.56 * s)
@@ -257,12 +257,12 @@ def penrose():
         xy = [(p.real, p.imag) for p in pts]
         draw.polygon(xy, fill=tuple(int(min(v, 255)) for v in color))
         edges.append((xy[2], xy[0], xy[1]))
-    for e in edges:                              # la base du triangle est interne au losange
+    for e in edges:                              # the triangle's base is inside the rhombus
         draw.line(e, fill="#120d18", width=3 * s // 2 + 1, joint="curve")
     return finish(np.asarray(im.resize((W, H), Image.LANCZOS), float), 9, 1.2)
 
 
-ART = {f.__name__: f for f in (meduses, dunes, lune, attracteur, relief, penrose)}
+ART = {f.__name__: f for f in (jellyfish, dunes, moon, attractor, relief, penrose)}
 
 
 def save(job):

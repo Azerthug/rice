@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Interface du mode tablette : barre tactile, gestes depuis les bords, panneau rapide.
+"""Tablet mode interface: touch bar, gestures from the edges, quick panel.
 
-- glisser depuis le haut : panneau (volume, luminosité, lecture, outils)
-- glisser depuis le bas  : quitter le plein écran, sinon ouvrir les applis
-- glisser depuis la gauche ou la droite : changer d'espace (géré par Hyprland)
+- swipe from the top: panel (volume, brightness, playback, tools)
+- swipe from the bottom: leave fullscreen, otherwise open the apps
+- swipe from the left or right: change workspace (handled by Hyprland)
 
-Lancé et arrêté par scripts/tablet.sh. Nécessite python-gobject, gtk3 et gtk-layer-shell.
+Started and stopped by scripts/tablet.sh. Needs python-gobject, gtk3 and gtk-layer-shell.
 """
 import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import gi
@@ -21,15 +22,18 @@ from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer
 
 import tactile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from i18n import t  # noqa: E402  (on-screen texts, in the rice language)
+
 SCRIPTS = Path.home() / ".config/hypr/scripts"
 COLORS = Path.home() / ".local/state/rice/colors.sh"
 RUN = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
 STYLUS, ROTATE_LOCK = RUN / "rice-stylus", RUN / "rotate.lock"
-EDGE = 12            # épaisseur des zones de geste, en haut et en bas
-SWIPE = 45           # distance à parcourir pour déclencher un geste
+EDGE = 12            # thickness of the gesture areas, at the top and bottom
+SWIPE = 45           # distance to travel to trigger a gesture
 
 
-# ── Commandes ────────────────────────────────────
+# ── Commands ─────────────────────────────────────
 def run(*cmd):
     subprocess.Popen([str(c) for c in cmd], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
@@ -55,7 +59,7 @@ def apps():
 
 
 def leave_fullscreen():
-    """quitte le plein écran ; renvoie False s'il n'y en avait pas"""
+    """leaves fullscreen; returns False if there was none"""
     try:
         full = json.loads(read("hyprctl", "activewindow", "-j") or "{}").get("fullscreen", 0)
     except ValueError:
@@ -66,19 +70,19 @@ def leave_fullscreen():
 
 
 def toggle_stylus():
-    """mode stylet : coupe le tactile pour que la paume ne gêne pas (le stylet marche toujours)"""
+    """stylus mode: turns touch off so the palm doesn't get in the way (the stylus still works)"""
     on = not STYLUS.exists()
     STYLUS.touch() if on else STYLUS.unlink()
     run("hyprctl", "eval", f"hl.config({{ input = {{ touchdevice = {{ enabled = {str(not on).lower()} }} }} }})")
-    run("notify-send", "-t", "2500", "Stylet", "Tactile coupé : touche l'icône pour le réactiver"
-        + ("" if tactile.find() else " (avec le stylet)") if on else "Tactile réactivé")
+    run("notify-send", "-t", "2500", t("Stylus"), (t("Touch off: tap the icon to turn it back on")
+        + ("" if tactile.find() else " " + t("(with the stylus)"))) if on else t("Touch back on"))
     return on
 
 
 NOTES = next((a for a in ("rnote", "xournalpp") if shutil.which(a)), None)
 
 
-# ── Éléments ─────────────────────────────────────
+# ── Widgets ──────────────────────────────────────
 def button(icon, tip, action, label=None):
     b = Gtk.Button()
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
@@ -86,11 +90,11 @@ def button(icon, tip, action, label=None):
     image.get_style_context().add_class("icon")
     box.add(image)
     if label:
-        box.add(Gtk.Label(label=label))
+        box.add(Gtk.Label(label=t(label)))
     b.add(box)
     b.icon = image
-    b.set_tooltip_text(tip)
-    b.get_accessible().set_name(tip)
+    b.set_tooltip_text(t(tip))
+    b.get_accessible().set_name(t(tip))
     b.connect("clicked", lambda _: action())
     return b
 
@@ -116,7 +120,7 @@ def layer_window(name, layer, *edges, zone=0):
 
 
 class Edge:
-    """bande invisible au bord de l'écran, qui détecte un glissement vers l'intérieur"""
+    """invisible strip at the screen edge, which detects a swipe inwards"""
 
     def __init__(self, edge, action):
         self.sign = 1 if edge == Layer.Edge.TOP else -1
@@ -137,7 +141,7 @@ class Edge:
 
 
 class Panel:
-    """panneau rapide ; toucher à côté pour le fermer"""
+    """quick panel; tap outside to close it"""
 
     def __init__(self):
         self.win = layer_window("rice-panel", Layer.Layer.OVERLAY, Layer.Edge.TOP, Layer.Edge.BOTTOM,
@@ -145,40 +149,40 @@ class Panel:
         back = Gtk.EventBox()
         back.connect("button-release-event", lambda *_: self.hide())
         card = Gtk.EventBox(halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=16)
-        card.connect("button-release-event", lambda *_: True)      # ne pas fermer en touchant le panneau
+        card.connect("button-release-event", lambda *_: True)      # don't close when the panel itself is touched
         card.get_style_context().add_class("card")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin=18)
         box.set_size_request(560, -1)
 
         self.volume = self.slider(box, "󰕾", "Volume", lambda v: run("wpctl", "set-volume", "-l", "1.0",
                                                                      "@DEFAULT_AUDIO_SINK@", f"{v:.0f}%"), 0)
-        # jamais 0 : l'écran serait noir
-        self.light = self.slider(box, "󰃠", "Luminosité", lambda v: run("brightnessctl", "-c", "backlight", "set", f"{v:.0f}%"), 3)
+        # never 0: the screen would go black
+        self.light = self.slider(box, "󰃠", t("Brightness"), lambda v: run("brightnessctl", "-c", "backlight", "set", f"{v:.0f}%"), 3)
 
         self.title = Gtk.Label(ellipsize=3, max_width_chars=48)
         self.title.get_style_context().add_class("subtle")
         box.add(self.title)
         media = Gtk.Box(spacing=10, homogeneous=True)
-        media.add(button("󰒮", "Précédent", lambda: self.player("previous")))
-        self.play = button("󰐊", "Lecture / pause", lambda: self.player("play-pause"))
+        media.add(button("󰒮", "Previous", lambda: self.player("previous")))
+        self.play = button("󰐊", "Play / pause", lambda: self.player("play-pause"))
         media.add(self.play)
-        media.add(button("󰒭", "Suivant", lambda: self.player("next")))
+        media.add(button("󰒭", "Next", lambda: self.player("next")))
         self.media = media
         box.add(media)
 
         grid = Gtk.Grid(column_spacing=10, row_spacing=10, column_homogeneous=True)
-        self.rotation = button("󰑵", "Verrouiller la rotation", self.toggle_rotation, "Rotation")
+        self.rotation = button("󰑵", "Lock rotation", self.toggle_rotation, "Rotation")
         tools = [
             self.rotation,
-            button("󰊓", "Plein écran", self.then(lambda: dispatch(
-                'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })')), "Plein écran"),
-            button("󰹑", "Capture d'écran", self.then(self.capture), "Capture"),
+            button("󰊓", "Fullscreen", self.then(lambda: dispatch(
+                'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })')), "Fullscreen"),
+            button("󰹑", "Screenshot", self.then(self.capture), "Capture"),
             button("󰂯", "Bluetooth", self.then(lambda: run(Path.home() / ".config/hypr/quick/quick.py", "bluetooth")), "Bluetooth"),
-            button("󰸉", "Fonds d'écran et thèmes", self.then(lambda: script("wallpaper-menu.sh")), "Fonds"),
-            button("󰌾", "Verrouiller", self.then(lambda: script("lock.sh")), "Verrouiller"),
-            button("󰌢", "Revenir au mode PC", self.then(lambda: script("tablet.sh", "off")), "Mode PC"),
-            button("󰐥", "Alimentation", self.then(lambda: script("powermenu.sh")), "Éteindre"),
-            button("󰅖", "Fermer ce panneau", self.hide, "Fermer"),
+            button("󰸉", "Wallpapers and themes", self.then(lambda: script("wallpaper-menu.sh")), "Wallpapers"),
+            button("󰌾", "Lock", self.then(lambda: script("lock.sh")), "Lock"),
+            button("󰌢", "Back to laptop mode", self.then(lambda: script("tablet.sh", "off")), "Laptop mode"),
+            button("󰐥", "Power", self.then(lambda: script("powermenu.sh")), "Shut down"),
+            button("󰅖", "Close this panel", self.hide, "Close"),
         ]
         for i, b in enumerate(tools):
             grid.attach(b, i % 4, i // 4, 1, 1)
@@ -206,7 +210,7 @@ class Panel:
         return scale
 
     def set_quietly(self, scale, text):
-        """met le curseur à jour sans relancer la commande"""
+        """updates the slider without running the command again"""
         try:
             value = float(text)
         except ValueError:
@@ -218,14 +222,14 @@ class Panel:
     def then(self, action):
         def go():
             self.hide()
-            GLib.timeout_add(150, lambda: action() and False)     # laisse le panneau disparaître
+            GLib.timeout_add(150, lambda: action() and False)     # let the panel disappear first
         return go
 
     def capture(self):
         pictures = Path.home() / "Images"
         pictures.mkdir(exist_ok=True)
         run("sh", "-c", 'sleep 0.3; f="$1/capture-$(date +%F-%H%M%S).png"; '
-                        'grim "$f" && notify-send -t 2500 "Capture" "$f"', "sh", pictures)
+                        'grim "$f" && notify-send -t 2500 "$2" "$f"', "sh", pictures, t("Capture"))
 
     def toggle_rotation(self):
         on = not ROTATE_LOCK.exists()
@@ -239,7 +243,7 @@ class Panel:
     def refresh_media(self):
         info = read("playerctl", "metadata", "--format", "{{status}}\t{{title}}").split("\t", 1)
         playing = len(info) == 2
-        self.title.set_text(info[1] if playing else "Rien en lecture")
+        self.title.set_text(info[1] if playing else t("Nothing playing"))
         self.play.icon.set_text("󰏤" if info[0] == "Playing" else "󰐊")
         self.media.set_sensitive(playing)
         return True
@@ -268,7 +272,7 @@ class Panel:
 
 
 class Bar:
-    """barre du bas, avec sa place réservée ; cachée sous les vidéos en plein écran"""
+    """bottom bar, with its reserved space; hidden under fullscreen videos"""
 
     def __init__(self, panel):
         w = layer_window("rice-tablet-bar", Layer.Layer.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT)
@@ -276,23 +280,23 @@ class Bar:
         row = Gtk.Box(spacing=8, margin=6, margin_bottom=EDGE)
         row.get_style_context().add_class("bar")
 
-        row.pack_start(button("󰀻", "Applis", apps), False, False, 0)
-        row.pack_start(button("󰖲", "Fenêtres", lambda: script("windows.sh")), False, False, 0)
+        row.pack_start(button("󰀻", "Apps", apps), False, False, 0)
+        row.pack_start(button("󰖲", "Windows", lambda: script("windows.sh")), False, False, 0)
         if NOTES:
             row.pack_start(button("󰎞", "Notes", lambda: run(NOTES)), False, False, 0)
 
         spaces = Gtk.Box()
-        spaces.add(button("󰅁", "Espace précédent", lambda: script("ws-grid.sh", "go", "left")))
+        spaces.add(button("󰅁", "Previous workspace", lambda: script("ws-grid.sh", "go", "left")))
         self.space = Gtk.Label(width_chars=2)
         spaces.add(self.space)
-        spaces.add(button("󰅂", "Espace suivant", lambda: script("ws-grid.sh", "go", "right")))
+        spaces.add(button("󰅂", "Next workspace", lambda: script("ws-grid.sh", "go", "right")))
         row.set_center_widget(spaces)
 
-        self.pen = button("󰏪", "Mode stylet (coupe le tactile)", self.toggle_pen)
+        self.pen = button("󰏪", "Stylus mode (turns touch off)", self.toggle_pen)
         self.finger = None
-        for b in (button("󰅖", "Fermer la fenêtre", lambda: dispatch("hl.dsp.window.close()")),
-                  button("󰒓", "Panneau rapide", panel.toggle),
-                  button("󰌌", "Clavier", lambda: script("osk.sh", "toggle")),
+        for b in (button("󰅖", "Close the window", lambda: dispatch("hl.dsp.window.close()")),
+                  button("󰒓", "Quick panel", panel.toggle),
+                  button("󰌌", "Keyboard", lambda: script("osk.sh", "toggle")),
                   self.pen):
             row.pack_end(b, False, False, 0)
         w.add(row)
@@ -306,7 +310,7 @@ class Bar:
         self.show_pen(toggle_stylus())
 
     def show_pen(self, on):
-        """colore le bouton ; en mode stylet, surveille aussi les appuis du doigt dessus"""
+        """colors the button; in stylus mode, also watches for finger taps on it"""
         mark(self.pen, on)
         if self.finger:
             self.finger.close()
@@ -316,10 +320,10 @@ class Bar:
             try:
                 self.finger = tactile.Reader(path, self.finger_tap)
             except OSError:
-                pass                 # il reste le stylet
+                pass                 # the stylus is still there
 
     def finger_tap(self, u, v):
-        """appui du doigt en mode stylet : ne compte que sur le bouton, s'il est visible"""
+        """finger tap in stylus mode: only counts on the button, if it is visible"""
         try:
             screen = next(m for m in json.loads(read("hyprctl", "monitors", "-j")) if m["name"] == "eDP-1")
             full = json.loads(read("hyprctl", "activewindow", "-j") or "{}").get("fullscreen", 0)
@@ -331,7 +335,7 @@ class Bar:
         size = [screen["width"] / screen["scale"], screen["height"] / screen["scale"]]
         if screen["transform"] % 2:
             size.reverse()
-        x, y = u * size[0], v * size[1] - (size[1] - self.win.get_allocated_height())   # repère de la barre
+        x, y = u * size[0], v * size[1] - (size[1] - self.win.get_allocated_height())   # bar coordinates
         a = self.pen.get_allocation()
         if a.x - 4 <= x <= a.x + a.width + 4 and a.y - 4 <= y <= a.y + a.height + 4:
             GLib.idle_add(self.toggle_pen)
@@ -343,7 +347,7 @@ class Bar:
             pass
 
     def listen(self):
-        """suit les changements d'espace signalés par Hyprland"""
+        """follows the workspace changes reported by Hyprland"""
         path = RUN / "hypr" / os.environ["HYPRLAND_INSTANCE_SIGNATURE"] / ".socket2.sock"
         self.conn = Gio.SocketClient().connect(Gio.UnixSocketAddress.new(str(path)), None)
         self.stream = Gio.DataInputStream.new(self.conn.get_input_stream())
@@ -352,14 +356,14 @@ class Bar:
     def event(self, stream, result):
         line, _ = stream.read_line_finish_utf8(result)
         if line is None:
-            Gtk.main_quit()          # Hyprland s'est arrêté
+            Gtk.main_quit()          # Hyprland has stopped
             return
         if line.startswith(("workspacev2>>", "focusedmon>>")):
             self.refresh()
         stream.read_line_async(GLib.PRIORITY_DEFAULT, None, self.event)
 
 
-# ── Couleurs du thème ────────────────────────────
+# ── Theme colors ─────────────────────────────────
 CSS = """
 * {{ font-family: "JetBrainsMono Nerd Font"; font-size: 14px; color: #{text}; }}
 window {{ background: transparent; }}
@@ -404,7 +408,7 @@ def main():
     bar = Bar(panel)
     edges = [Edge(Layer.Edge.TOP, panel.show), Edge(Layer.Edge.BOTTOM, lambda: leave_fullscreen() or apps())]
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 15, Gtk.main_quit)
-    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 10, lambda: panel.toggle() or True)   # SIGUSR1 : panneau
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 10, lambda: panel.toggle() or True)   # SIGUSR1: panel
     Gtk.main()
     del bar, edges
 

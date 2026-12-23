@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Génère le fond d'écran GOLDFISH (œuvre de JIN2, @jin_22ee) dans ~/Pictures/Wallpapers.
-# Sa licence interdit de redistribuer l'œuvre : le code est donc téléchargé chez l'artiste,
-# et ni lui ni le rendu ne sont dans ce repo.
-# Nécessite : python, ffmpeg, curl, ttf-jetbrains-mono-nerd.
+# Generates the GOLDFISH wallpaper (a work by JIN2, @jin_22ee) in ~/Pictures/Wallpapers.
+# Its licence forbids redistributing the work: the code is downloaded from the artist,
+# and neither it nor the render is in this repo.
+# Needs: python, ffmpeg, curl, ttf-jetbrains-mono-nerd.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -14,17 +14,17 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT/static" "$OUT/animated" "$TMP/src"
 
-echo "→ Téléchargement de l'œuvre"
+echo "→ Downloading the work"
 curl -fsS -o "$TMP/src/goldfish.py" \
     "https://raw.githubusercontent.com/JIN2-ASCII/-JIN2-ASCII/$COMMIT/GOLDFISH/goldfish.py"
 echo "$SUM  $TMP/src/goldfish.py" | sha256sum -c --quiet
 
-echo "→ Environnement Python temporaire"
+echo "→ Temporary Python environment"
 python3 -m venv "$TMP/venv"
 "$TMP/venv/bin/pip" install -q --disable-pip-version-check --only-binary=:all: numpy pygame-ce
 
-echo "→ Rendu (quelques minutes)"
+echo "→ Rendering (a few minutes)"
 nice "$TMP/venv/bin/python" -I "$HERE/render.py" "$TMP/src/goldfish.py" "$TMP/goldfish.mp4" "$TMP/goldfish.png"
 mv "$TMP/goldfish.png" "$OUT/static/"
 mv "$TMP/goldfish.mp4" "$OUT/animated/"
-echo "Terminé : $OUT"
+echo "Done: $OUT"

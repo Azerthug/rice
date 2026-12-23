@@ -1,10 +1,10 @@
-/* Thunderbird aux couleurs du thème. Les --rice-* sont ajoutées par apply.sh.
-   On remplace les variables de couleur de Thunderbird, pas ses éléments un par un :
-   ça suit les mises à jour bien plus longtemps. */
+/* Thunderbird in the theme colors. The --rice-* are added by apply.sh.
+   We replace Thunderbird's color variables, not its elements one by one:
+   that survives updates for much longer. */
 
 :root, :host {
-    /* fonds, du plus profond au plus en relief : translucides, le fond d'écran
-       passe derrière (flouté par Hyprland) comme dans kitty */
+    /* backgrounds, from deepest to most raised: translucent, the wallpaper
+       shows behind (blurred by Hyprland) like in kitty */
     --rice-glass: color-mix(in srgb, var(--rice-base) 80%, transparent);
     --rice-glass-raised: color-mix(in srgb, var(--rice-surface) 55%, transparent);
     --layout-background-0: var(--rice-glass) !important;
@@ -30,7 +30,7 @@
     --message-bar-background-color: var(--rice-surface) !important;
     --hub-input-bg-color: var(--rice-base) !important;
 
-    /* textes */
+    /* texts */
     --layout-color-0: var(--rice-text) !important;
     --layout-color-1: var(--rice-text) !important;
     --layout-color-2: var(--rice-subtle) !important;
@@ -46,7 +46,7 @@
     --title-text: var(--rice-text) !important;
     --icon-fill: var(--rice-subtle) !important;
 
-    /* bordures */
+    /* borders */
     --layout-border-0: var(--rice-overlay) !important;
     --layout-border-1: var(--rice-overlay) !important;
     --layout-border-2: var(--rice-muted) !important;
@@ -54,7 +54,7 @@
     --container-border: var(--rice-overlay) !important;
     --content-border: var(--rice-overlay) !important;
 
-    /* couleur d'accent : sélection, boutons principaux, liens, focus */
+    /* accent color: selection, main buttons, links, focus */
     --color-primary-default: var(--rice-accent) !important;
     --color-primary-hover: color-mix(in srgb, var(--rice-accent) 85%, var(--rice-text)) !important;
     --color-primary-pressed: color-mix(in srgb, var(--rice-accent) 80%, var(--rice-base)) !important;
@@ -78,7 +78,7 @@
     --folderpane-total-count-background: var(--rice-overlay) !important;
     --folderpane-total-count-text: var(--rice-text) !important;
 
-    /* boutons ordinaires, survol et sélection dans les listes */
+    /* ordinary buttons, hover and selection in lists */
     --button-background-color: var(--rice-surface) !important;
     --button-background-color-hover: var(--rice-overlay) !important;
     --button-background-color-active: var(--rice-overlay) !important;
@@ -91,37 +91,37 @@
     --active-background-color: color-mix(in srgb, var(--rice-accent) 30%, var(--rice-surface)) !important;
     --active-color: var(--rice-text) !important;
 
-    /* couleurs d'état */
+    /* state colors */
     --color-critical-default: var(--rice-love) !important;
     --color-text-critical: var(--rice-love) !important;
     --color-warning-default: var(--rice-gold) !important;
     --color-text-warning: var(--rice-gold) !important;
 }
 
-/* menus arrondis */
+/* rounded menus */
 menupopup, panel {
     --panel-border-radius: 12px !important;
 }
 
-/* La fenêtre et ses panneaux intégrés (dossiers, liste, aperçu) sont transparents :
-   seules les couleurs ci-dessus les teintent. Ne touche que l'interface (userChrome),
-   jamais le contenu des mails. */
+/* The window and its built-in panes (folders, list, preview) are transparent:
+   only the colors above tint them. Only touches the interface (userChrome),
+   never the content of mails. */
 :root, #messengerWindow, html, body, browser, #tabpanelcontainer, tabpanels, .contentTabInstance,
 #messagePane, #messageBrowser, #multiMessageBrowser, #accountCentralBrowser,
 #threadPane {
     background-color: transparent !important;
 }
-/* barre du haut : Thunderbird y met la couleur de barre de titre de GTK (grise) */
+/* top bar: Thunderbird puts GTK's title bar color (gray) there */
 #navigation-toolbox, #navigation-toolbox:-moz-window-inactive, #titlebar, #toolbar-menubar, #tabs-toolbar {
     background-color: var(--rice-glass) !important;
     color: var(--rice-text) !important;
 }
-/* les dossiers gardent un voile, pour que leurs noms restent lisibles devant le fond */
+/* folders keep a veil, so their names stay readable over the wallpaper */
 #folderPane {
     background-color: var(--rice-glass) !important;
 }
 
-/* ── Fenêtre de rédaction ───────────────────────── */
+/* ── Compose window ─────────────────────────────── */
 #msgcomposeWindow, #compose-toolbox, #composeContentBox, #headers-box, #FormatToolbar,
 #messageArea, #contactsBrowser {
     background-color: transparent !important;
@@ -131,7 +131,7 @@ menupopup, panel {
 #msgcomposeWindow {
     background-color: var(--rice-glass) !important;
 }
-/* champs À / Objet : un voile un peu plus clair, l'accent quand on écrit dedans */
+/* To / Subject fields: a slightly lighter veil, the accent while typing in them */
 .address-container, #msgSubject {
     background-color: var(--rice-glass-raised) !important;
     border-color: var(--rice-overlay) !important;

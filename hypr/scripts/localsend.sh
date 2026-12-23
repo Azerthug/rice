@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Ouvre LocalSend (partage de fichiers avec les appareils proches).
-# S'il est déjà ouvert, amène sa fenêtre sur l'espace actuel.
+# Opens LocalSend (file sharing with nearby devices).
+# If it is already open, brings its window to the current workspace.
 
 addr="$(hyprctl clients -j | jq -r '[.[] | select(.class | test("localsend"; "i"))][0].address // empty')"
 if [ -n "$addr" ]; then

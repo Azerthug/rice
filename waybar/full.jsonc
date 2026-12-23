@@ -1,4 +1,4 @@
-// Le reste de la barre (affichage géré par waybar-autohide.sh)
+// The rest of the bar (shown and hidden by waybar-autohide.sh)
 {
     "name": "full",
     "layer": "overlay",
@@ -13,6 +13,8 @@
     "on-sigusr1": "show",
     "on-sigusr2": "hide",
     "reload_style_on_change": true,
+    // translated texts (muted, Bluetooth, keyboard, power), written by hypr/scripts/language.sh
+    "include": ["~/.local/state/rice/waybar-texts.json"],
 
     "modules-center": ["clock"],
     "modules-right": ["custom/osk", "pulseaudio", "backlight", "network", "bluetooth", "battery", "tray", "custom/power"],
@@ -25,9 +27,8 @@
 
     "pulseaudio": {
         "format": "{icon} {volume}%",
-        "format-muted": "󰝟 muet",
         "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
-        "on-click": "~/.config/hypr/quick/quick.py son",
+        "on-click": "~/.config/hypr/quick/quick.py sound",
         "on-click-right": "pavucontrol"
     },
 
@@ -35,7 +36,7 @@
         "format": "󰃠 {percent}%",
         "on-scroll-up": "brightnessctl set 5%+",
         "on-scroll-down": "brightnessctl set 5%-",
-        "on-click": "~/.config/hypr/quick/quick.py lumiere"
+        "on-click": "~/.config/hypr/quick/quick.py brightness"
     },
 
     "network": {
@@ -53,8 +54,6 @@
         "format-disabled": "󰂲",
         "format-connected": "󰂱 {num_connections}",
         "format-connected-battery": "󰂱 {device_battery_percentage}%",
-        "tooltip-format": "Bluetooth allumé — aucun appareil connecté",
-        "tooltip-format-off": "Bluetooth éteint (clic droit pour l'allumer)",
         "tooltip-format-connected": "{device_enumerate}",
         "tooltip-format-enumerate-connected": "{device_alias}",
         "tooltip-format-enumerate-connected-battery": "{device_alias} — {device_battery_percentage}%",
@@ -74,13 +73,11 @@
 
     "custom/osk": {
         "format": "󰌌",
-        "tooltip-format": "Clavier virtuel",
         "on-click": "~/.config/hypr/scripts/osk.sh"
     },
 
     "custom/power": {
         "format": "󰐥",
-        "tooltip-format": "Menu d'alimentation",
         "on-click": "~/.config/hypr/scripts/powermenu.sh"
     }
 }

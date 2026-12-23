@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Affiche la grille 3x3 d'espaces de travail dans Waybar (module custom/wsgrid).
-# Tourne en continu : écrit une ligne JSON à chaque changement signalé par Hyprland.
+# Shows the 3x3 workspace grid in Waybar (module custom/wsgrid).
+# Runs all the time: writes a JSON line on each change reported by Hyprland.
 #
-#   ■ espace actif    ● espace avec des fenêtres    ○ espace vide
+#   ■ active workspace    ● workspace with windows    ○ empty workspace
 #
-# Nécessite : jq, socat.
+# Needs: jq, socat.
 
 SOCK="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
 
-# Couleurs du thème (écrites par theme.sh), relues à chaque affichage
+# Theme colors (written by theme.sh), read again each time
 COLORS="$HOME/.local/state/rice/colors.sh"
 
 render() {
@@ -20,7 +20,7 @@ render() {
     occupied=" $(hyprctl workspaces -j | jq -r '.[] | select(.windows > 0) | .id' | tr '\n' ' ') "
 
     text=""
-    for row in 1 4 7; do          # ligne du haut = 1 2 3
+    for row in 1 4 7; do          # top row = 1 2 3
         line=""
         for col in 0 1 2; do
             id=$(( row + col ))

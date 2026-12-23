@@ -1,4 +1,4 @@
-/* Menu SUPER + W. Les couleurs viennent de theme.sh. */
+/* SUPER + W menu. The colors come from theme.sh. */
 @import "~/.local/state/rice/rofi.rasi"
 
 * { font: "JetBrainsMono Nerd Font 11"; background-color: transparent; text-color: @text; }

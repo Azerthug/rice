@@ -1,4 +1,4 @@
-// Grille des espaces et nom de la fenêtre (affichage géré par waybar-autohide.sh)
+// Workspace grid and window name (shown and hidden by waybar-autohide.sh)
 {
     "name": "mini",
     "layer": "overlay",

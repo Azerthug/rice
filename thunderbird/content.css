@@ -1,5 +1,5 @@
-/* Zone d'écriture des mails, et seulement elle (about:blank?compose).
-   Ce style ne change que l'affichage chez toi : il n'est jamais envoyé avec le mail. */
+/* The mail writing area, and only it (about:blank?compose).
+   This style only changes how it looks on your screen: it is never sent with the mail. */
 @-moz-document url-prefix("about:blank?compose") {
     html, body {
         background-color: var(--rice-surface) !important;
@@ -8,7 +8,7 @@
     }
     a { color: var(--rice-accent) !important; }
     ::selection { background-color: var(--rice-accent); color: var(--rice-base); }
-    /* citations quand tu réponds */
+    /* quotes when you reply */
     blockquote[type="cite"] {
         border-color: var(--rice-accent) !important;
         color: var(--rice-subtle) !important;
@@ -16,21 +16,21 @@
     .moz-signature { color: var(--rice-muted) !important; }
 }
 
-/* Mails reçus, quand le mode sombre des mails (la lune dans l'en-tête) est actif :
-   Thunderbird peint alors le fond avec ses variables grises ; on les remplace par
-   un voile du thème, translucide. Il ne laisse voir le fond d'écran que si le script
-   thunderbird/autoconfig/mozilla.cfg est installé (sinon : fond gris de Thunderbird dessous).
-   Lune coupée : les mails gardent leurs couleurs d'origine, sur une page blanche. */
+/* Received mails, when the mail dark mode (the moon in the header) is on:
+   Thunderbird then paints the background with its gray variables; we replace them
+   with a translucent theme veil. It only lets the wallpaper show if the script
+   thunderbird/autoconfig/mozilla.cfg is installed (otherwise: Thunderbird's gray under it).
+   Moon off: mails keep their original colors, on a white page. */
 @-moz-document url-prefix("imap:"), url-prefix("mailbox:"), url-prefix("imap-message:"),
                url-prefix("mailbox-message:"), url-prefix("news:"), regexp(".*application/x-message-display.*") {
     :root {
         --color-gray-90: color-mix(in srgb, var(--rice-surface) 75%, transparent) !important;
         --color-text-base-dark: var(--rice-text) !important;
     }
-    /* Page normale quand la lune est coupée. Sans !important : un mail qui a son propre
-       fond le garde, et la lune allumée (règle de Thunderbird) passe devant. */
+    /* Normal page when the moon is off. Without !important: a mail with its own
+       background keeps it, and the moon when on (Thunderbird's rule) takes priority. */
     html { background-color: Canvas; }
-    /* sans !important : les liens colorés par le mail lui-même gardent leur couleur */
+    /* without !important: links colored by the mail itself keep their color */
     a:link { color: var(--rice-accent); }
     a:visited { color: var(--rice-subtle); }
     blockquote[type="cite"] { border-color: var(--rice-accent); }

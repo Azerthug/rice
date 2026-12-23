@@ -1,11 +1,11 @@
-"""Rendu de SKIPPED A BEAT (JIN2, @jin_22ee) en vidéo qui boucle, pour fond d'écran.
+"""Renders SKIPPED A BEAT (JIN2, @jin_22ee) as a looping video, for a wallpaper.
 
-    render.py DOSSIER_DE_L_OEUVRE SORTIE.mp4 SORTIE.png
+    render.py WORK_FOLDER OUTPUT.mp4 OUTPUT.png
 
-Utilise le code et les images de l'artiste tels quels (téléchargés par build.sh), en plus
-grand et sans texte à l'écran (le crédit de l'artiste est dans le README). Après l'arrivée des lettres, l'œuvre se répète à
-l'identique toutes les 48 images (un battement, 1,6 s) : on garde les 9 battements suivants,
-et la traînée de la dernière image mène exactement à la première.
+Uses the artist's code and images as they are (downloaded by build.sh), bigger and with no
+text on screen (the artist's credit is in the README). After the letters arrive, the work
+repeats identically every 48 frames (one beat, 1.6 s): we keep the next 9 beats, and the
+trail of the last frame leads exactly into the first one.
 """
 import importlib.util
 import os
@@ -18,13 +18,13 @@ import numpy as np
 import pygame
 
 SW, SH = 1920, 1200
-BEAT = 48                                  # images par battement (1,6 s à 30 i/s)
+BEAT = 48                                  # frames per beat (1.6 s at 30 fps)
 
 spec = importlib.util.spec_from_file_location("skipped", Path(sys.argv[1]) / "skipped_a_beat.py")
 art = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(art)
 
-# Lettres plus grandes : 120 x 68 cellules de 11 x 17 px, soit 1320 x 1156
+# Bigger letters: 120 x 68 cells of 11 x 17 px, i.e. 1320 x 1156
 k = 11 / art.CW
 art.CW, art.CH, art.FONT_PX = 11, 17, 18
 art.W, art.H = art.COLS * art.CW, art.ROWS * art.CH
@@ -47,7 +47,7 @@ def compose(img):
 
 
 first = len(art.LETTERS) - (len(art.LETTERS) - BEAT) // BEAT * BEAT       # 48
-for i in range(first):                     # arrivée des lettres : seulement pour la traînée
+for i in range(first):                     # letters arriving: only for the trail
     canvas.draw(i)
 before = canvas.trail.copy()
 
@@ -59,16 +59,16 @@ ff = subprocess.Popen(
 for i in range(first, len(art.LETTERS)):
     frame = compose(canvas.draw(i))
     if i == first + BEAT - 1:
-        same_phase = canvas.trail.copy()   # même moment du battement, un battement plus tard
-    if i == first + BEAT + 3:              # image fixe : le cœur en plein battement
+        same_phase = canvas.trail.copy()   # same moment of the beat, one beat later
+    if i == first + BEAT + 3:              # still image: the heart mid-beat
         pygame.image.save(pygame.surfarray.make_surface(frame.transpose(1, 0, 2)), sys.argv[3])
     ff.stdin.write(frame.tobytes())
 ff.stdin.close()
 if ff.wait():
-    sys.exit("ffmpeg a échoué")
+    sys.exit("ffmpeg failed")
 
-# Raccord : la traînée après la dernière image doit être celle d'avant la première
-# (les lettres scintillent au hasard : on compare à l'écart normal d'un battement au suivant)
+# Seam: the trail after the last frame must be the one before the first frame
+# (the letters flicker randomly: compare with the normal gap from one beat to the next)
 seam = float(np.abs(canvas.trail - before).mean())
 normal = float(np.abs(same_phase - before).mean())
-print(f"raccord de la boucle : écart {seam:.4f}, entre deux battements : {normal:.4f}")
+print(f"loop seam: gap {seam:.4f}, between two beats: {normal:.4f}")

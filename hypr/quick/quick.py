@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Panneau rapide de la barre : son, luminosité, Wi-Fi et Bluetooth, aux couleurs du thème.
+"""Quick panel for the bar: sound, brightness, Wi-Fi and Bluetooth, in the theme colors.
 
-    quick.py son | lumiere | wifi | bluetooth
+    quick.py sound | brightness | wifi | bluetooth
 
-Ouvert par un clic sur l'icône correspondante de Waybar. Recliquer sur la même
-icône, appuyer sur Échap ou cliquer à côté le ferme. Les applis complètes
-(pavucontrol, nm-connection-editor, blueman) restent au clic droit sur l'icône.
-Nécessite python-gobject, gtk3 et gtk-layer-shell.
+Opened by clicking the matching Waybar icon. Clicking the same icon again, pressing
+Escape or clicking outside closes it. The full apps (pavucontrol,
+nm-connection-editor, blueman) stay on right-click on the icon.
+Needs python-gobject, gtk3 and gtk-layer-shell.
 """
 import json
 import os
@@ -22,17 +22,21 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, GLib, GLibUnix, Gtk, GtkLayerShell as Layer
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from i18n import t  # noqa: E402  (on-screen texts, in the rice language)
+
 COLORS = Path.home() / ".local/state/rice/colors.sh"
 STATE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice-quick"
-PAGES = ["son", "lumiere", "wifi", "bluetooth"]
+PAGES = ["sound", "brightness", "wifi", "bluetooth"]
+OLD_NAMES = {"son": "sound", "lumiere": "brightness"}     # names used before the switch to English
 
 
-# ── Une seule fenêtre à la fois ─────────────────
+# ── One window at a time ─────────────────────────
 def take_over(page):
-    """ferme le panneau déjà ouvert ; renvoie False si c'était la même page (simple fermeture)"""
+    """closes the panel already open; returns False if it was the same page (just closing)"""
     try:
         pid, old = STATE.read_text().split()
-        # vérifie que c'est bien le panneau (et pas un autre programme qui aurait repris son numéro)
+        # make sure it really is the panel (and not another program that reused its number)
         if b"quick.py" not in Path(f"/proc/{int(pid)}/cmdline").read_bytes():
             return True
         os.kill(int(pid), signal.SIGTERM)
@@ -41,7 +45,7 @@ def take_over(page):
         return True
 
 
-# ── Commandes ────────────────────────────────────
+# ── Commands ─────────────────────────────────────
 def read(*cmd, timeout=2):
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout.strip()
@@ -55,7 +59,7 @@ def run(*cmd):
 
 
 def run_then(cmd, done):
-    """lance une commande sans bloquer, puis appelle done(réussi, sortie)"""
+    """runs a command without blocking, then calls done(succeeded, output)"""
     try:
         p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True)
@@ -69,11 +73,11 @@ def run_then(cmd, done):
 
 
 def nm_fields(line):
-    """découpe une ligne de « nmcli -t » (les « : » dans les noms sont échappés)"""
+    """splits a "nmcli -t" line (the ":" inside names are escaped)"""
     return [f.replace("\\:", ":").replace("\\\\", "\\") for f in re.split(r"(?<!\\):", line)]
 
 
-# ── Éléments ─────────────────────────────────────
+# ── Widgets ──────────────────────────────────────
 def label(text, *classes, **kw):
     w = Gtk.Label(label=text, **{"xalign": 0, **kw})
     for c in classes:
@@ -96,7 +100,7 @@ def icon_button(icon, tip, action):
 
 
 def row_button(icon, title, detail, action, active=False):
-    """ligne cliquable d'une liste (appareil, réseau…)"""
+    """clickable row of a list (device, network…)"""
     b = Gtk.Button()
     b.get_style_context().add_class("row")
     mark(b, active)
@@ -116,14 +120,14 @@ def switch_row(title, active, action):
     box = Gtk.Box(spacing=12)
     box.pack_start(label(title, "title"), True, True, 0)
     sw = Gtk.Switch(active=active, valign=Gtk.Align.CENTER)
-    sw.busy = False                  # True pendant une mise à jour venue du système
+    sw.busy = False                  # True during an update coming from the system
     sw.connect("notify::active", lambda s, _: action(s.get_active()))
     box.pack_end(sw, False, False, 0)
     return box, sw
 
 
 class Slider(Gtk.Box):
-    """icône (cliquable : couper) + curseur + pourcentage"""
+    """icon (click: mute) + slider + percentage"""
 
     def __init__(self, icon, name, low, high, action, on_icon=None):
         super().__init__(spacing=12)
@@ -165,12 +169,12 @@ def section(text):
 
 
 # ── Pages ────────────────────────────────────────
-class Lumiere(Gtk.Box):
+class Brightness(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        self.add(section("Luminosité"))
-        # jamais sous 3 % : l'écran deviendrait noir
-        self.slider = Slider("󰃠", "Luminosité", 3, 100,
+        self.add(section(t("Brightness")))
+        # never below 3 %: the screen would go black
+        self.slider = Slider("󰃠", t("Brightness"), 3, 100,
                              lambda v: run("brightnessctl", "-q", "-c", "backlight", "set", f"{v:.0f}%"))
         self.add(self.slider)
 
@@ -180,22 +184,22 @@ class Lumiere(Gtk.Box):
             self.slider.set_quietly(float(parts[3].rstrip("%")))
 
 
-class Son(Gtk.Box):
+class Sound(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        self.add(section("Sortie"))
-        self.out = Slider("󰕾", "Volume", 0, 100, lambda v: self.set_volume("@DEFAULT_AUDIO_SINK@", v),
+        self.add(section(t("Output")))
+        self.out = Slider("󰕾", t("Volume"), 0, 100, lambda v: self.set_volume("@DEFAULT_AUDIO_SINK@", v),
                           on_icon=lambda: self.mute("@DEFAULT_AUDIO_SINK@"))
         self.add(self.out)
         self.sinks = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.add(self.sinks)
-        self.add(section("Micro"))
-        self.mic = Slider("󰍬", "Micro", 0, 100, lambda v: self.set_volume("@DEFAULT_AUDIO_SOURCE@", v),
+        self.add(section(t("Microphone")))
+        self.mic = Slider("󰍬", t("Microphone"), 0, 100, lambda v: self.set_volume("@DEFAULT_AUDIO_SOURCE@", v),
                           on_icon=lambda: self.mute("@DEFAULT_AUDIO_SOURCE@"))
         self.add(self.mic)
         self.sources = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.add(self.sources)
-        self.add(label("Le son de chaque appli se règle dans les réglages complets.", "subtle", "small",
+        self.add(label(t("Per-app volume is in the full settings."), "subtle", "small",
                        wrap=True))
 
     def set_volume(self, target, v):
@@ -213,19 +217,19 @@ class Son(Gtk.Box):
             slider.icon.set_label(icons[muted])
             mark(slider, muted, "muted")
 
-    # noms lisibles des prises d'un appareil (pactl les donne en anglais)
-    PORTS = {"speaker": ("󰓃", "Haut-parleurs du PC"), "headphones": ("󰋋", "Casque (prise jack)"),
-             "hdmi": ("󰡁", "Écran (HDMI / USB-C)"), "internal-mic": ("󰍬", "Micro du PC"),
-             "headset-mic": ("󰋎", "Micro du casque (prise jack)"), "mic": ("󰍬", "Micro")}
+    # readable names for a device's sockets
+    PORTS = {"speaker": ("󰓃", "Laptop speakers"), "headphones": ("󰋋", "Headphones (jack)"),
+             "hdmi": ("󰡁", "Display (HDMI / USB-C)"), "internal-mic": ("󰍬", "Laptop microphone"),
+             "headset-mic": ("󰋎", "Headset microphone (jack)"), "mic": ("󰍬", "Microphone")}
 
     def port_name(self, port, fallback):
         for key, (icon, text) in self.PORTS.items():
             if key in port["name"]:
-                return icon, text
+                return icon, t(text)
         return "󰓃", port.get("description") or fallback
 
     def devices(self, kind, box):
-        """une ligne par appareil, et par prise quand il en a plusieurs (haut-parleurs, casque…)"""
+        """one row per device, and per socket when it has several (speakers, headphones…)"""
         try:
             items = json.loads(read("pactl", "-f", "json", "list", kind) or "[]")
         except ValueError:
@@ -238,7 +242,7 @@ class Son(Gtk.Box):
             if ".monitor" in name:
                 continue
             desc = d.get("description", name)
-            if "bluez" in name:              # casque ou enceinte Bluetooth
+            if "bluez" in name:              # Bluetooth headphones or speaker
                 box.add(row_button("󰂰" if out else "󰋎", desc, "Bluetooth",
                                    lambda n=name: self.choose(out, n), active=name == default))
                 continue
@@ -250,10 +254,10 @@ class Son(Gtk.Box):
                 icon, text = self.port_name(pt, desc)
                 box.add(row_button(icon, text, None, lambda n=name, q=pt["name"]: self.choose(out, n, q),
                                    active=name == default and pt["name"] == d.get("active_port")))
-        if out:                              # casques appairés mais pas connectés : un clic les connecte
+        if out:                              # paired headphones that aren't connected: one click connects them
             for dev in Bluetooth.devices(None):
                 if dev["paired"] and not dev["connected"] and dev["icon"].startswith("audio"):
-                    box.add(row_button("󰂲", dev["name"], "Bluetooth · cliquer pour connecter",
+                    box.add(row_button("󰂲", dev["name"], t("Bluetooth · click to connect"),
                                        lambda m=dev["mac"]: self.connect_bt(m)))
         box.show_all()
 
@@ -265,7 +269,7 @@ class Son(Gtk.Box):
         self.refresh()
 
     def connect_bt(self, mac):
-        # le son bascule tout seul sur le casque une fois connecté (WirePlumber)
+        # sound moves to the headphones by itself once they connect (WirePlumber)
         run_then(["bluetoothctl", "connect", mac], lambda *_: GLib.timeout_add(1500, lambda: self.refresh() or False))
 
     def refresh(self):
@@ -279,7 +283,7 @@ class Wifi(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         head, self.switch = switch_row("Wi-Fi", False, self.power)
-        head.pack_end(icon_button("󰑐", "Chercher les réseaux", self.rescan), False, False, 0)
+        head.pack_end(icon_button("󰑐", t("Search for networks"), self.rescan), False, False, 0)
         self.add(head)
         self.status = label("", "subtle", "small")
         self.add(self.status)
@@ -290,7 +294,7 @@ class Wifi(Gtk.Box):
         self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         scroll.add(self.list)
         self.add(scroll)
-        self.asking = None           # réseau dont on demande le mot de passe
+        self.asking = None           # network whose password we are asking for
         self.scanned = False
 
     def power(self, on):
@@ -299,7 +303,7 @@ class Wifi(Gtk.Box):
             GLib.timeout_add(1500, lambda: self.refresh() and False)
 
     def rescan(self):
-        self.status.set_text("Recherche des réseaux…")
+        self.status.set_text(t("Searching for networks…"))
 
         def done(*_):
             def later():
@@ -309,7 +313,7 @@ class Wifi(Gtk.Box):
         run_then(["nmcli", "dev", "wifi", "rescan"], done)
 
     def connect_to(self, net, password=None):
-        self.status.set_text(f"Connexion à {net['ssid']}…")
+        self.status.set_text(t("Connecting to {name}…", name=net['ssid']))
         known = net["ssid"] in self.known
         if known and not password:
             cmd = ["nmcli", "connection", "up", "id", net["ssid"]]
@@ -321,12 +325,12 @@ class Wifi(Gtk.Box):
         def done(ok, out):
             if ok:
                 self.asking = None
-                self.status.set_text(f"Connecté à {net['ssid']}")
+                self.status.set_text(t("Connected to {name}", name=net['ssid']))
             elif net["secure"] and not password:
-                self.asking = net["ssid"]               # clé inconnue ou refusée : on la demande
-                self.status.set_text("Mot de passe nécessaire")
+                self.asking = net["ssid"]               # unknown or rejected key: ask for it
+                self.status.set_text(t("Password needed"))
             else:
-                self.status.set_text("Échec de la connexion" + (" : mot de passe incorrect ?" if password else ""))
+                self.status.set_text(t("Connection failed: wrong password?") if password else t("Connection failed"))
             self.refresh()
         run_then(cmd, done)
 
@@ -335,17 +339,17 @@ class Wifi(Gtk.Box):
 
     def password_row(self, net):
         box = Gtk.Box(spacing=8)
-        entry = Gtk.Entry(visibility=False, placeholder_text=f"Mot de passe de {net['ssid']}", hexpand=True)
+        entry = Gtk.Entry(visibility=False, placeholder_text=t("Password for {name}", name=net['ssid']), hexpand=True)
         entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
         go = lambda *_: entry.get_text() and self.connect_to(net, entry.get_text())
         entry.connect("activate", go)
         box.add(entry)
-        box.add(icon_button("󰁔", "Se connecter", go))
+        box.add(icon_button("󰁔", t("Connect"), go))
         GLib.idle_add(entry.grab_focus)
         return box
 
     def refresh(self):
-        if not self.scanned:             # première ouverture : on cherche les réseaux autour
+        if not self.scanned:             # first opening: look for networks around
             self.scanned = True
             self.rescan()
         on = read("nmcli", "radio", "wifi") == "enabled"
@@ -361,17 +365,17 @@ class Wifi(Gtk.Box):
             if len(f) < 5 or not f[1]:
                 continue
             net = dict(used=f[0] == "*", ssid=f[1], signal=int(f[2] or 0), secure=bool(f[3]),
-                       band="5 GHz" if f[4].startswith("5") else "2,4 GHz")
+                       band="5 GHz" if f[4].startswith("5") else t("2.4 GHz"))
             old = nets.get(net["ssid"])
             if not old or net["used"] or (not old["used"] and net["signal"] > old["signal"]):
                 nets[net["ssid"]] = net
         order = sorted(nets.values(), key=lambda n: (not n["used"], n["ssid"] not in self.known, -n["signal"]))
         clear(self.list)
         if not on:
-            self.list.add(label("Wi-Fi coupé", "subtle"))
+            self.list.add(label(t("Wi-Fi is off"), "subtle"))
         for net in order[:15]:
             bars = "󰤨󰤥󰤢󰤟"[min(3, (100 - net["signal"]) // 25)]
-            detail = ("Connecté · " if net["used"] else "Enregistré · " if net["ssid"] in self.known else "") \
+            detail = (t("Connected") + " · " if net["used"] else t("Saved") + " · " if net["ssid"] in self.known else "") \
                 + net["band"] + (" · 󰌾" if net["secure"] else "")
             action = (lambda n=net: self.disconnect(n)) if net["used"] else (lambda n=net: self.connect_to(n))
             self.list.add(row_button(bars, net["ssid"], detail, action, active=net["used"]))
@@ -384,7 +388,7 @@ class Bluetooth(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         head, self.switch = switch_row("Bluetooth", False, self.power)
-        self.scan_button = icon_button("󰑐", "Chercher des appareils", self.scan)
+        self.scan_button = icon_button("󰑐", t("Search for devices"), self.scan)
         head.pack_end(self.scan_button, False, False, 0)
         self.add(head)
         self.status = label("", "subtle", "small")
@@ -400,7 +404,7 @@ class Bluetooth(Gtk.Box):
     def scan(self):
         if self.scanner:
             return
-        self.status.set_text("Recherche pendant 20 s : mets l'appareil en mode appairage")
+        self.status.set_text(t("Searching for 20 s: put the device in pairing mode"))
         self.scanner = subprocess.Popen(["bluetoothctl", "--timeout", "20", "scan", "on"],
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         mark(self.scan_button, True)
@@ -418,18 +422,18 @@ class Bluetooth(Gtk.Box):
     def act(self, dev):
         mac, name = dev["mac"], dev["name"]
         if dev["connected"]:
-            self.status.set_text(f"Déconnexion de {name}…")
+            self.status.set_text(t("Disconnecting {name}…", name=name))
             cmd = ["bluetoothctl", "disconnect", mac]
         elif dev["paired"]:
-            self.status.set_text(f"Connexion à {name}…")
+            self.status.set_text(t("Connecting to {name}…", name=name))
             cmd = ["bluetoothctl", "--timeout", "15", "connect", mac]
         else:
-            self.status.set_text(f"Appairage de {name}…")
+            self.status.set_text(t("Pairing {name}…", name=name))
             cmd = ["sh", "-c", 'bluetoothctl --timeout 20 pair "$1" && bluetoothctl trust "$1" '
                                '&& bluetoothctl --timeout 15 connect "$1"', "sh", mac]
 
         def done(ok, _out):
-            self.status.set_text("" if ok else f"Échec avec {name} : est-il allumé et à portée ?")
+            self.status.set_text("" if ok else t("Failed with {name}: is it on and in range?", name=name))
             self.refresh()
         run_then(cmd, done)
 
@@ -445,7 +449,7 @@ class Bluetooth(Gtk.Box):
             dev = dict(mac=parts[1], name=get("Alias") or parts[2], icon=get("Icon"),
                        paired=get("Paired") == "yes", connected=get("Connected") == "yes",
                        battery=battery.group(1) if battery else None)
-            # appareils inconnus sans vrai nom (juste une adresse) : on les cache
+            # unknown devices without a real name (just an address): hidden
             if dev["paired"] or not re.fullmatch(r"[0-9A-F-]{17}", dev["name"]):
                 devs.append(dev)
         return sorted(devs, key=lambda d: (not d["connected"], not d["paired"], d["name"].lower()))
@@ -458,22 +462,22 @@ class Bluetooth(Gtk.Box):
         self.scan_button.set_sensitive(on)
         clear(self.list)
         if not on:
-            self.list.add(label("Bluetooth coupé", "subtle"))
+            self.list.add(label(t("Bluetooth is off"), "subtle"))
         else:
             icons = {"audio-headset": "󰋋", "audio-headphones": "󰋋", "audio-card": "󰓃", "input-gaming": "󰊴",
                      "input-mouse": "󰍽", "input-keyboard": "󰌌", "phone": "󰏲", "computer": "󰟀"}
             devs = self.devices()
             if not devs:
-                self.list.add(label("Aucun appareil : lance une recherche", "subtle"))
+                self.list.add(label(t("No devices: start a search"), "subtle"))
             for d in devs[:12]:
-                detail = ("Connecté" if d["connected"] else "Appairé" if d["paired"] else "Nouveau : clique pour appairer") \
+                detail = (t("Connected") if d["connected"] else t("Paired") if d["paired"] else t("New: click to pair")) \
                     + (f" · 󰥉 {d['battery']} %" if d["battery"] else "")
                 self.list.add(row_button(icons.get(d["icon"], "󰂯"), d["name"], detail,
                                          lambda d=d: self.act(d), active=d["connected"]))
         self.list.show_all()
 
 
-# ── Fenêtre ──────────────────────────────────────
+# ── Window ───────────────────────────────────────
 class Quick:
     def __init__(self, page):
         w = Gtk.Window()
@@ -483,14 +487,14 @@ class Quick:
         for e in (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):
             Layer.set_anchor(w, e, True)
         Layer.set_exclusive_zone(w, -1)
-        Layer.set_keyboard_mode(w, Layer.KeyboardMode.ON_DEMAND)    # Échap, et le mot de passe Wi-Fi
+        Layer.set_keyboard_mode(w, Layer.KeyboardMode.ON_DEMAND)    # Escape, and the Wi-Fi password
         w.set_app_paintable(True)
         visual = w.get_screen().get_rgba_visual()
         if visual:
             w.set_visual(visual)
         w.connect("key-press-event", lambda _w, e: e.keyval == Gdk.KEY_Escape and Gtk.main_quit())
 
-        # tout l'écran est une zone invisible : cliquer à côté du panneau le ferme
+        # the whole screen is an invisible area: clicking outside the panel closes it
         back = Gtk.EventBox()
         back.connect("button-release-event", lambda *_: Gtk.main_quit())
         card = Gtk.EventBox(halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=44, margin_end=10)
@@ -499,24 +503,24 @@ class Quick:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin=16)
         box.set_size_request(380, -1)
 
-        self.pages = {"son": Son(), "lumiere": Lumiere(), "wifi": Wifi(), "bluetooth": Bluetooth()}
+        self.pages = {"sound": Sound(), "brightness": Brightness(), "wifi": Wifi(), "bluetooth": Bluetooth()}
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120,
                                vhomogeneous=False, hhomogeneous=True, interpolate_size=True)
         tabs = Gtk.Box(spacing=6, homogeneous=True)
         self.tabs = {}
-        for name, icon, tip in (("son", "󰕾", "Son"), ("lumiere", "󰃠", "Luminosité"),
+        for name, icon, tip in (("sound", "󰕾", t("Sound")), ("brightness", "󰃠", t("Brightness")),
                                 ("wifi", "󰤨", "Wi-Fi"), ("bluetooth", "󰂯", "Bluetooth")):
             self.stack.add_named(self.pages[name], name)
-            t = Gtk.Button(label=icon)
-            t.get_style_context().add_class("tab")
-            t.set_tooltip_text(tip)
-            t.connect("clicked", lambda _, n=name: self.show(n))
-            tabs.add(t)
-            self.tabs[name] = t
+            tab = Gtk.Button(label=icon)
+            tab.get_style_context().add_class("tab")
+            tab.set_tooltip_text(tip)
+            tab.connect("clicked", lambda _, n=name: self.show(n))
+            tabs.add(tab)
+            self.tabs[name] = tab
         box.add(tabs)
         box.add(self.stack)
 
-        more = self.more = Gtk.Button(label="Réglages complets")
+        more = self.more = Gtk.Button(label=t("Full settings"))
         more.get_style_context().add_class("link")
         more.connect("clicked", lambda _: self.full())
         box.add(more)
@@ -531,21 +535,21 @@ class Quick:
     def show(self, name):
         self.page = name
         STATE.write_text(f"{os.getpid()} {name}")
-        for n, t in self.tabs.items():
-            mark(t, n == name)
+        for n, tab in self.tabs.items():
+            mark(tab, n == name)
         self.stack.set_visible_child_name(name)
-        self.more.set_visible(name != "lumiere")
+        self.more.set_visible(name != "brightness")
         self.pages[name].refresh()
 
     def tick(self):
-        if self.page in ("son", "bluetooth"):      # la liste Wi-Fi ne bouge pas sous la souris
+        if self.page in ("sound", "bluetooth"):    # the Wi-Fi list doesn't move under the mouse
             page = self.pages[self.page]
             if not getattr(page, "scanner", None):
                 page.refresh()
         return True
 
     def full(self):
-        apps = {"son": ["pavucontrol"], "lumiere": None, "wifi": ["nm-connection-editor"],
+        apps = {"sound": ["pavucontrol"], "brightness": None, "wifi": ["nm-connection-editor"],
                 "bluetooth": ["blueman-manager"]}
         cmd = apps[self.page]
         if cmd:
@@ -553,7 +557,7 @@ class Quick:
             Gtk.main_quit()
 
 
-# ── Couleurs du thème ────────────────────────────
+# ── Theme colors ─────────────────────────────────
 CSS = """
 * {{ font-family: "JetBrainsMono Nerd Font"; font-size: 13px; color: #{text}; }}
 window {{ background: transparent; }}
@@ -612,9 +616,10 @@ def load_css():
 
 
 def main():
-    page = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in PAGES else "son"
+    page = OLD_NAMES.get(sys.argv[1], sys.argv[1]) if len(sys.argv) > 1 else "sound"
+    page = page if page in PAGES else "sound"
     if not take_over(page):
-        return                       # même icône recliquée : on ferme, c'est tout
+        return                       # same icon clicked again: just close
     load_css()
     Quick(page)
     GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: Gtk.main_quit() or False)

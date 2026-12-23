@@ -1,7 +1,7 @@
-"""Lit l'écran tactile en direct, pour repérer un appui du doigt même quand Hyprland l'ignore.
+"""Reads the touchscreen directly, to catch a finger tap even when Hyprland ignores it.
 
-Sert au bouton stylet : tout le tactile est coupé, sauf un petit appui net sur ce bouton.
-Nécessite la règle udev posée par tactile-install.sh.
+Used by the stylus button: all touch is off, except a short clean tap on that button.
+Needs the udev rule installed by tactile-install.sh.
 """
 import fcntl
 import glob
@@ -11,11 +11,11 @@ import struct
 EVENT = struct.Struct("llHHi")
 EV_SYN, EV_ABS = 0, 3
 SLOT, X, Y, TRACKING = 0x2f, 0x35, 0x36, 0x39
-MAX_TIME, MAX_MOVE = 0.7, 0.03     # secondes ; part de l'écran (au-delà : paume ou glissement)
+MAX_TIME, MAX_MOVE = 0.7, 0.03     # seconds; share of the screen (beyond that: palm or swipe)
 
 
 def find():
-    """fichier de l'écran tactile, ou None s'il n'est pas lisible"""
+    """the touchscreen's device file, or None if it can't be read"""
     for link in glob.glob("/sys/class/input/event*"):
         try:
             with open(f"/run/udev/data/c{open(link + '/dev').read().strip()}") as f:
@@ -37,17 +37,17 @@ def axis_range(fd, axis):
 
 
 def rotate(u, v, transform):
-    """coordonnées brutes (0 à 1) → écran tourné ; mêmes matrices que Hyprland"""
+    """raw coordinates (0 to 1) → rotated screen; same matrices as Hyprland"""
     return [(u, v), (1 - v, u), (1 - u, 1 - v), (v, 1 - u)][transform]
 
 
 class Taps:
-    """reçoit les octets du périphérique, appelle on_tap(u, v) pour chaque appui bref d'un seul doigt"""
+    """receives the device bytes, calls on_tap(u, v) for each short one-finger tap"""
 
     def __init__(self, x_range, y_range, on_tap):
         self.ranges, self.on_tap = {X: x_range, Y: y_range}, on_tap
         self.slot, self.fingers, self.pos = 0, set(), {}
-        self.start = None            # (heure, slot, u, v) de l'appui en cours
+        self.start = None            # (time, slot, u, v) of the current touch
         self.valid = False
 
     def feed(self, data):
@@ -80,7 +80,7 @@ class Taps:
 
 
 class Reader:
-    """lit l'écran tactile dans la boucle GLib, jusqu'à close()"""
+    """reads the touchscreen in the GLib loop, until close()"""
 
     def __init__(self, path, on_tap):
         from gi.repository import GLib
@@ -95,7 +95,7 @@ class Reader:
             self.taps.feed(os.read(self.fd, EVENT.size * 64))
         except BlockingIOError:
             pass
-        except OSError:              # périphérique disparu
+        except OSError:              # device gone
             self.source = None
             self.close()
             return False

@@ -1,5 +1,5 @@
-/* Interface de Zen aux couleurs du rice. Les --rice-* sont ajoutés par apply.sh.
-   Les fenêtres privées gardent leur look sombre, pour rester reconnaissables. */
+/* Zen's interface in the rice colors. The --rice-* are added by apply.sh.
+   Private windows keep their dark look, so they stay recognizable. */
 
 :root:not([privatebrowsingmode]) {
     --zen-primary-color: var(--rice-accent) !important;
@@ -26,7 +26,7 @@
     --arrowpanel-border-color: var(--rice-overlay) !important;
     --zen-panel-translucent-background: color-mix(in srgb, var(--rice-surface) 80%, transparent) !important;
 
-    /* Petites fenêtres « Little Zen » */
+    /* "Little Zen" small windows */
     --zen-little-window-open-background: var(--rice-surface) !important;
     --zen-little-window-open-shortcut-background: var(--rice-overlay) !important;
     --zen-little-window-open-color: var(--rice-text) !important;
@@ -34,19 +34,19 @@
     --zen-little-window-open-shortcut-color: color-mix(in srgb, var(--rice-text) 65%, transparent) !important;
     --zen-little-window-open-space-color: var(--rice-accent) !important;
 
-    /* Notifications de Zen : texte foncé sur la couleur du thème */
+    /* Zen notifications: dark text on the theme color */
     & .zen-toast, & #zen-little-window-intro {
         color: var(--rice-base) !important;
         & * { color: inherit !important; }
     }
 
-    /* Grande barre d'adresse */
+    /* Big address bar */
     & #urlbar .urlbar-background {
         --zen-urlbar-background-base: var(--rice-surface) !important;
         --zen-urlbar-background-transparent: color-mix(in srgb, var(--rice-surface) 88%, transparent) !important;
     }
 
-    /* Zen pose aussi ses fonds directement sur ces éléments, à chaque changement d'espace */
+    /* Zen also sets its backgrounds directly on these elements, on each workspace change */
     & .zen-browser-generic-background {
         --zen-main-browser-background: var(--rice-base) !important;
         --zen-main-browser-background-toolbar: var(--rice-base) !important;
@@ -54,7 +54,7 @@
         --zen-main-browser-background-toolbar-old: var(--rice-base) !important;
     }
 
-    /* Suggestion choisie : texte foncé, l'accent est toujours clair */
+    /* Chosen suggestion: dark text, the accent is always light */
     & .urlbarView-row[selected], & .urlbarView-row-inner[selected] {
         --zen-selected-bg: var(--rice-accent) !important;
         &, & *, & .urlbarView-title-separator::before { color: var(--rice-base) !important; }
@@ -64,7 +64,7 @@
         color: var(--rice-base) !important;
     }
 
-    /* Onglet actif : une pilule, comme dans Waybar */
+    /* Active tab: a pill, like in Waybar */
     & .tabbrowser-tab[selected] .tab-background {
         background: color-mix(in srgb, var(--rice-accent) 24%, var(--rice-base)) !important;
     }

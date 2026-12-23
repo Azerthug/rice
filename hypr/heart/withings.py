@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Pouls de la ScanWatch, lu chez Withings, pour faire battre le fond d'écran (heartbeat.sh).
+"""ScanWatch pulse, read from Withings, to make the wallpaper beat (heartbeat.sh).
 
-    withings.py login    connexion à ton compte Withings (une seule fois)
-    withings.py bpm      affiche le dernier pouls connu et son heure
-    withings.py watch    toutes les 10 min, cale le fond sur le dernier pouls (lancé par Hyprland)
+    withings.py login    connects to your Withings account (only once)
+    withings.py bpm      shows the last known pulse and its time
+    withings.py watch    every 10 min, syncs the wallpaper to the last pulse (started by Hyprland)
 
-Identifiants de l'appli Withings : ~/.config/rice/withings.json (jamais dans le repo)
+Withings app credentials: ~/.config/rice/withings.json (never in the repo)
     { "client_id": "…", "client_secret": "…", "redirect_uri": "https://…" }
-Jetons d'accès : ~/.local/state/rice/withings-token.json
+Access tokens: ~/.local/state/rice/withings-token.json
 """
 import json
-import os
 import secrets
 import subprocess
 import sys
@@ -23,7 +22,7 @@ CONF = Path.home() / ".config/rice/withings.json"
 TOKEN = Path.home() / ".local/state/rice/withings-token.json"
 HEARTBEAT = Path(__file__).resolve().parent.parent / "scripts/heartbeat.sh"
 API = "https://wbsapi.withings.net"
-EVERY = 600                     # Withings demande au plus une requête toutes les 10 min
+EVERY = 600                     # Withings asks for at most one request every 10 min
 
 
 class Error(Exception):
@@ -45,13 +44,13 @@ def post(url, params, token=None):
     with urllib.request.urlopen(req, timeout=20) as r:
         data = json.load(r)
     if data.get("status") != 0:
-        raise Error(f"Withings a répondu {data.get('status')} ({params.get('action')})")
+        raise Error(f"Withings answered {data.get('status')} ({params.get('action')})")
     return data["body"]
 
 
 def conf():
     if not CONF.exists():
-        raise Error(f"identifiants manquants : {CONF}")
+        raise Error(f"missing credentials: {CONF}")
     return json.loads(CONF.read_text())
 
 
@@ -63,9 +62,9 @@ def store(body):
 
 def access_token():
     if not TOKEN.exists():
-        raise Error("pas encore connecté : lance « withings.py login »")
+        raise Error("not connected yet: run \"withings.py login\"")
     tok = json.loads(TOKEN.read_text())
-    if time.time() > tok["expires_at"] - 300:         # renouvelé avant les 3 h
+    if time.time() > tok["expires_at"] - 300:         # renewed before the 3 h are up
         c = conf()
         tok = store(post(f"{API}/v2/oauth2", {
             "action": "requesttoken", "grant_type": "refresh_token",
@@ -80,10 +79,10 @@ def login():
     url = "https://account.withings.com/oauth2_user/authorize2?" + urllib.parse.urlencode({
         "response_type": "code", "client_id": c["client_id"], "state": state,
         "scope": "user.info,user.metrics,user.activity", "redirect_uri": c["redirect_uri"]})
-    print("Connecte-toi dans le navigateur, puis copie l'adresse de la page d'arrivée (même en 404).")
+    print("Log in in the browser, then copy the address of the page you land on (even if it's a 404).")
     print(url, flush=True)
     subprocess.run(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # Le code n'est valable que 30 s : on surveille le presse-papiers pour l'utiliser aussitôt
+    # The code is only valid for 30 s: watch the clipboard to use it right away
     for _ in range(3000):
         clip = subprocess.run(["wl-paste", "-n"], capture_output=True, text=True).stdout.strip()
         q = urllib.parse.parse_qs(urllib.parse.urlparse(clip).query)
@@ -93,15 +92,15 @@ def login():
                 "client_id": c["client_id"], "client_secret": c["client_secret"],
                 "code": q["code"][0], "redirect_uri": c["redirect_uri"]}))
             subprocess.run(["wl-copy", "--clear"])
-            subprocess.run(["notify-send", "Withings", "Connecté : ton pouls va faire battre le fond"])
-            print("Connecté.")
+            subprocess.run(["notify-send", "Withings", "Connected: your pulse will make the wallpaper beat"])
+            print("Connected.")
             return
         time.sleep(0.2)
-    raise Error("aucune adresse copiée en 10 minutes")
+    raise Error("no address copied in 10 minutes")
 
 
 def latest():
-    """(bpm, heure) du dernier pouls mesuré dans les 24 dernières heures"""
+    """(bpm, time) of the last pulse measured in the last 24 hours"""
     token = access_token()
     now = int(time.time())
     best = None
@@ -110,7 +109,7 @@ def latest():
     for ts, v in (body.get("series") or {}).items():
         if v.get("heart_rate") and (best is None or int(ts) > best[1]):
             best = (int(v["heart_rate"]), int(ts))
-    if best is None:                                  # mesures ponctuelles (type 11 : pouls)
+    if best is None:                                  # spot measurements (type 11: pulse)
         body = post(f"{API}/measure", {"action": "getmeas", "meastype": 11, "category": 1,
                                        "startdate": now - 86400, "enddate": now}, token)
         for g in body.get("measuregrps", []):
@@ -130,9 +129,9 @@ def watch():
                 last = got
         except Error as e:
             print(e, file=sys.stderr, flush=True)
-            if "login" in str(e) or "manquants" in str(e):
-                return                                # rien à faire tant qu'on n'est pas connecté
-        except OSError as e:                          # pas de réseau : on réessaiera
+            if "login" in str(e) or "missing credentials" in str(e):
+                return                                # nothing to do while not connected
+        except OSError as e:                          # no network: try again later
             print(e, file=sys.stderr, flush=True)
         time.sleep(EVERY)
 
@@ -144,8 +143,8 @@ def main():
             login()
         elif cmd == "bpm":
             got = latest()
-            print(f"{got[0]} BPM à {time.strftime('%H:%M', time.localtime(got[1]))}" if got
-                  else "aucun pouls dans les 24 dernières heures")
+            print(f"{got[0]} BPM at {time.strftime('%H:%M', time.localtime(got[1]))}" if got
+                  else "no pulse in the last 24 hours")
         elif cmd == "watch":
             watch()
         else:

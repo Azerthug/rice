@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Suit l'accéléromètre (iio-sensor-proxy) et note l'orientation.
-# L'écran ne tourne qu'en mode tablette, et seulement si la rotation n'est pas verrouillée.
+# Follows the accelerometer (iio-sensor-proxy) and records the orientation.
+# The screen only rotates in tablet mode, and only if rotation isn't locked.
 
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
 HERE="$(dirname "$(readlink -f "$0")")"
 
-command -v monitor-sensor >/dev/null || { notify-send "autorotate" "monitor-sensor introuvable (paquet iio-sensor-proxy)"; exit 1; }
+command -v monitor-sensor >/dev/null || { notify-send "autorotate" "monitor-sensor not found (package iio-sensor-proxy)"; exit 1; }
 
-# Si la rotation paraît inversée chez toi, échange les valeurs 1 et 3 ci-dessous.
+# If rotation looks reversed on your machine, swap the values 1 and 3 below.
 monitor-sensor --accel | while read -r line; do
     case "$line" in
         *orientation*normal*)    n=0 ;;

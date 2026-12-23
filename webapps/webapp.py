@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Ouvre un site dans sa propre fenêtre, comme une appli.
+"""Opens a website in its own window, like an app.
 
-    webapp.py NOM ADRESSE        ex. webapp.py duolingo https://www.duolingo.com
+    webapp.py NAME ADDRESS        e.g. webapp.py duolingo https://www.duolingo.com
 
-La connexion est gardée dans ~/.local/share/rice-webapps/NOM. Les liens vers
-d'autres sites s'ouvrent dans le navigateur habituel. Les pubs sont bloquées
-(voir adblock.py) ; pour une appli sans bloqueur : RICE_NO_ADBLOCK=1 webapp.py …
-Si un site refuse le navigateur (Outlook…) : RICE_WEBAPP_UA=safari webapp.py …
+The login is kept in ~/.local/share/rice-webapps/NAME. Links to other sites
+open in the usual browser. Ads are blocked (see adblock.py); for an app
+without the blocker: RICE_NO_ADBLOCK=1 webapp.py …
+If a site rejects the browser (Outlook…): RICE_WEBAPP_UA=safari webapp.py …
 """
 import os
 import sys
@@ -31,8 +31,8 @@ def same_site(uri):
     return host == HOME_SITE or host.endswith("." + HOME_SITE)
 
 
-# Pages de connexion « Se connecter avec… » : elles s'ouvrent en pop-up et
-# doivent rester liées à l'appli pour lui renvoyer le résultat.
+# "Sign in with…" pages: they open as pop-ups and must stay tied to the app
+# to send the result back to it.
 LOGIN_SITES = ("accounts.google.com", "appleid.apple.com", "facebook.com",
                "login.live.com", "login.microsoftonline.com", "twitter.com", "x.com")
 
@@ -50,9 +50,9 @@ def on_decide(view, decision, kind):
     if kind == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION:
         uri = decision.get_navigation_action().get_request().get_uri()
         if login_popup(uri):
-            return False                 # laisse WebKit créer la pop-up (voir on_create)
+            return False                 # let WebKit create the pop-up (see on_create)
         if same_site(uri):
-            view.load_uri(uri)           # reste dans la fenêtre
+            view.load_uri(uri)           # stays in the window
         else:
             open_outside(uri)
         decision.ignore()
@@ -60,9 +60,9 @@ def on_decide(view, decision, kind):
     if kind == WebKit.PolicyDecisionType.NAVIGATION_ACTION:
         action = decision.get_navigation_action()
         uri = action.get_request().get_uri()
-        # Un clic vers un autre site part dans le navigateur ; les redirections
-        # (connexion Google, Apple…) restent ici pour que la connexion marche.
-        # Les pages de connexion restent ici aussi (« Se connecter » de YouTube mène à Google).
+        # A click to another site goes to the browser; redirects (Google or Apple
+        # sign-in…) stay here so that signing in works. Sign-in pages stay here
+        # too (YouTube's "Sign in" leads to Google).
         if action.is_user_gesture() and uri.startswith("http") and not same_site(uri) \
                 and not login_popup(uri) \
                 and action.get_navigation_type() == WebKit.NavigationType.LINK_CLICKED:
@@ -73,8 +73,8 @@ def on_decide(view, decision, kind):
 
 
 def on_permission(view, request):
-    # Micro (exercices de prononciation) : seulement pour le site lui-même
-    # Notifications (messages WhatsApp…) : seulement pour le site lui-même
+    # Microphone (pronunciation exercises): only for the site itself
+    # Notifications (WhatsApp messages…): only for the site itself
     if isinstance(request, (WebKit.UserMediaPermissionRequest, WebKit.NotificationPermissionRequest)) \
             and same_site(view.get_uri() or ""):
         request.allow()
@@ -92,9 +92,9 @@ def activate(app):
     settings = view.get_settings()
     settings.set_enable_media_stream(True)
     settings.set_enable_developer_extras(False)
-    # WebKit sous Linux se présente comme « Safari sous Linux », que certains sites
-    # ne connaissent pas (Outlook passe alors à une version supprimée). Safari sur
-    # Mac utilise le même moteur : se présenter ainsi ne change rien d'autre.
+    # WebKit on Linux introduces itself as "Safari on Linux", which some sites
+    # don't know (Outlook then falls back to a removed version). Safari on Mac
+    # uses the same engine: introducing itself that way changes nothing else.
     if os.environ.get("RICE_WEBAPP_UA") == "safari":
         settings.set_user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
                                 "(KHTML, like Gecko) Version/18.5 Safari/605.1.15")
@@ -103,7 +103,7 @@ def activate(app):
     view.connect("notify::title", lambda v, _: win.set_title(v.get_title() or NAME.capitalize()))
 
     def on_create(parent, action):
-        # Pop-up de connexion : même session que l'appli, fermée par la page elle-même
+        # Sign-in pop-up: same session as the app, closed by the page itself
         popup = WebKit.WebView(related_view=parent)
         pwin = Adw.ApplicationWindow(application=app, transient_for=win, title="Connexion",
                                      default_width=520, default_height=720)
@@ -116,7 +116,7 @@ def activate(app):
 
     win = Adw.ApplicationWindow(application=app, title=NAME.capitalize(), default_width=1100, default_height=760)
     win.set_content(view)
-    # Ctrl+R recharge, Alt+← revient en arrière
+    # Ctrl+R reloads, Alt+← goes back
     keys = Gtk.ShortcutController()
     keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>r"),
                                        Gtk.CallbackAction.new(lambda *_: view.reload() or True)))

@@ -1,124 +1,126 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="bubblegum — rice Hyprland pour Framework Laptop 12" width="100%">
+  <img src="docs/banner.svg" alt="bubblegum — Hyprland rice for the Framework Laptop 12" width="100%">
 </p>
 
 <p align="center">
-  <b>Un bureau Hyprland doux et discret, pensé pour un convertible.</b><br>
-  Rien à l'écran au repos · des couleurs qui suivent le fond d'écran · un mode tablette qui se lance tout seul
+  <b>A soft, unobtrusive Hyprland desktop, designed for a convertible.</b><br>
+  Nothing on screen when idle · colors that follow the wallpaper · a tablet mode that starts by itself
 </p>
 
 <p align="center">
   <a href="#-installation">Installation</a> ·
-  <a href="#-raccourcis">Raccourcis</a> ·
-  <a href="#-mode-tablette">Tablette</a> ·
-  <a href="#-fonds-décran-et-thèmes">Fonds d'écran</a> ·
-  <a href="#-un-fond-qui-bat-à-ton-rythme">Pouls</a> ·
-  <a href="#-dépannage">Dépannage</a>
+  <a href="#-shortcuts">Shortcuts</a> ·
+  <a href="#-tablet-mode">Tablet</a> ·
+  <a href="#-wallpapers-and-themes">Wallpapers</a> ·
+  <a href="#-a-wallpaper-that-beats-with-your-heart">Pulse</a> ·
+  <a href="#-language">Language</a> ·
+  <a href="#-troubleshooting">Troubleshooting</a>
 </p>
 
 ---
 
-## ✨ En bref
+## ✨ At a glance
 
 | | |
 |---|---|
-| 🫧 **Barre invisible** | Aucune barre au repos. La grille d'espaces apparaît un instant quand tu changes d'espace, la barre entière quand tu touches le haut de l'écran. |
-| 🎨 **Thème vivant** | Les couleurs viennent du fond d'écran (*Auto*) ou de la palette fixe *Bubblegum*, assortie au Framework 12 rose. Tout suit : barre, terminal, lanceur, notifications, verrouillage, clavier virtuel. |
-| 🫧 **Transition en bulle** | Le nouveau fond s'ouvre comme une bulle de savon, à partir du curseur. |
-| 📱 **Mode tablette** | Écran replié : gestes tactiles, clavier en îlots posé sur les fenêtres, rotation auto, stylet. |
-| 💓 **Fond qui bat** | *SKIPPED A BEAT* bat au rythme de ton pouls, lu sur une montre Withings. |
-| 🔀 **GNOME à portée** | Un raccourci pour passer de Hyprland à GNOME, et inversement. |
+| 🫧 **Invisible bar** | No bar when idle. The workspace grid shows for a moment when you switch workspaces, the whole bar when you touch the top of the screen. |
+| 🎨 **Living theme** | Colors come from the wallpaper (*Auto*) or from the fixed *Bubblegum* palette, matching the pink Framework 12. Everything follows: bar, terminal, launcher, notifications, lock screen, on-screen keyboard. |
+| 🫧 **Bubble transition** | The new wallpaper opens like a soap bubble, from the cursor. |
+| 📱 **Tablet mode** | Screen folded back: touch gestures, an island-style keyboard laid over the windows, auto-rotation, stylus. |
+| 💓 **Beating wallpaper** | *SKIPPED A BEAT* beats with your pulse, read from a Withings watch. |
+| 🌍 **English or French** | Every on-screen text of the rice, switchable from the launcher. |
+| 🔀 **GNOME within reach** | One shortcut to go from Hyprland to GNOME, and back. |
 
-### La palette Bubblegum
+### The Bubblegum palette
 
-<p align="center"><img src="docs/palette.svg" alt="Palette Bubblegum" width="100%"></p>
+<p align="center"><img src="docs/palette.svg" alt="Bubblegum palette" width="100%"></p>
 
-### Ce qui tourne dessous
+### What runs underneath
 
-| Rôle | Outil |
+| Role | Tool |
 |---|---|
-| Gestionnaire de fenêtres | [Hyprland](https://hyprland.org) (config en **Lua**) |
-| Barre | Waybar (deux barres : `mini` et `full`) |
-| Lanceur · menus | rofi · fuzzel |
+| Window manager | [Hyprland](https://hyprland.org) (**Lua** config) |
+| Bar | Waybar (two bars: `mini` and `full`) |
+| Launcher · menus | rofi · fuzzel |
 | Terminal | kitty |
 | Notifications | mako |
-| Verrouillage · veille | hyprlock · hypridle |
-| Fonds d'écran | hyprpaper (images) · mpvpaper (vidéos) |
-| Couleurs auto | matugen |
-| Fichiers | Nautilus, aux couleurs du thème |
-| Clavier virtuel | squeekboard |
+| Lock · idle | hyprlock · hypridle |
+| Wallpapers | hyprpaper (images) · mpvpaper (videos) |
+| Auto colors | matugen |
+| Files | Nautilus, in the theme colors |
+| On-screen keyboard | squeekboard |
 | Bluetooth | bluez · blueman |
-| Panneau rapide | python-gobject · gtk3 · gtk-layer-shell (déjà requis par le mode tablette) |
+| Panels (quick panel, capture) | python-gobject · gtk3 · gtk-layer-shell (already needed by tablet mode) |
 
 ---
 
 ## 📦 Installation
 
-Sur Arch Linux, avec un compte qui peut utiliser `sudo` :
+On Arch Linux, with an account that can use `sudo`:
 
 ```bash
 git clone https://github.com/Azerthug/rice.git ~/dotfiles
 cd ~/dotfiles && bash install.sh
 ```
 
-Le script :
+The script:
 
-1. installe les paquets avec `pacman` ;
-2. relie `~/.config/{hypr,waybar,kitty,fuzzel,mako,rofi}` à ce dossier par des **liens symboliques**. Modifier l'un modifie l'autre. Les configs déjà présentes sont gardées en `*.bak-DATE` ;
-3. active le Bluetooth, met les applis GTK en sombre et applique le thème Bubblegum.
+1. installs the packages with `pacman`;
+2. links `~/.config/{hypr,waybar,kitty,fuzzel,mako,rofi}` to this folder with **symlinks**. Editing one edits the other. Existing configs are kept as `*.bak-DATE`;
+3. turns Bluetooth on, puts GTK apps in dark mode, applies the Bubblegum theme and sets the language to English.
 
-Ensuite, à faire à la main :
+Then, by hand:
 
 ```bash
-yay -S mpvpaper                          # fonds animés (AUR)
-sudo pacman -S rnote                     # notes au stylet (facultatif)
-flatpak install flathub org.localsend.localsend_app   # partage de fichiers (SUPER + S)
-bash ~/dotfiles/hypr/wallpapers/build.sh # les six fonds créés par code
+yay -S mpvpaper                          # animated wallpapers (AUR)
+sudo pacman -S rnote                     # stylus notes (optional)
+flatpak install flathub org.localsend.localsend_app   # file sharing (SUPER + S)
+bash ~/dotfiles/hypr/wallpapers/build.sh # the six wallpapers made with code
 bash ~/dotfiles/hypr/goldfish/build.sh   # GOLDFISH
 bash ~/dotfiles/hypr/skipped/build.sh    # SKIPPED A BEAT
 bash ~/dotfiles/hypr/axolotl/build.sh    # AXOLOTLS
-bash ~/dotfiles/hypr/expo/build.sh       # vue d'ensemble (SUPER deux fois)
+bash ~/dotfiles/hypr/expo/build.sh       # workspace overview (SUPER twice)
 ```
 
-Déconnecte-toi, puis choisis **Hyprland** dans GDM. Le navigateur Zen (Flatpak `app.zen_browser.zen`) s'installe à part.
+Log out, then pick **Hyprland** in GDM. The Zen browser (Flatpak `app.zen_browser.zen`) is installed separately.
 
 > [!TIP]
-> Ne lance jamais `yay` avec `sudo` : il demande lui-même le mot de passe quand il en a besoin.
+> Never run `yay` with `sudo`: it asks for the password itself when it needs it.
 
 ---
 
-## ⌨️ Raccourcis
+## ⌨️ Shortcuts
 
-`SUPER` = la touche Windows.
+`SUPER` = the Windows key.
 
-### Applis
+### Apps
 
-| Raccourci | Action |
+| Shortcut | Action |
 |---|---|
-| <kbd>SUPER</kbd> + <kbd>Entrée</kbd> | Terminal |
-| <kbd>SUPER</kbd> + <kbd>Espace</kbd> | Lanceur (rofi : icônes aux couleurs du thème, à droite) |
-| <kbd>SUPER</kbd> + <kbd>E</kbd> / <kbd>B</kbd> | Fichiers / Navigateur |
-| <kbd>SUPER</kbd> + <kbd>S</kbd> | LocalSend : envoyer des fichiers au téléphone ou à un autre PC |
-| <kbd>SUPER</kbd> + <kbd>W</kbd> | Fonds d'écran et thèmes |
-| <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>V</kbd> | Historique du presse-papiers |
-| <kbd>SUPER</kbd> + <kbd>L</kbd> | Verrouiller |
-| <kbd>SUPER</kbd> + <kbd>Échap</kbd> | Menu d'alimentation |
+| <kbd>SUPER</kbd> + <kbd>Enter</kbd> | Terminal |
+| <kbd>SUPER</kbd> + <kbd>Space</kbd> | Launcher (rofi: icons in the theme colors, on the right) |
+| <kbd>SUPER</kbd> + <kbd>E</kbd> / <kbd>B</kbd> | Files / Browser |
+| <kbd>SUPER</kbd> + <kbd>S</kbd> | LocalSend: send files to your phone or another PC |
+| <kbd>SUPER</kbd> + <kbd>W</kbd> | Wallpapers and themes |
+| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> | Clipboard history |
+| <kbd>SUPER</kbd> + <kbd>L</kbd> | Lock |
+| <kbd>SUPER</kbd> + <kbd>Esc</kbd> | Power menu |
 
-### Fenêtres
+### Windows
 
-| Raccourci | Action |
+| Shortcut | Action |
 |---|---|
-| <kbd>SUPER</kbd> + <kbd>Q</kbd> | Fermer |
-| <kbd>SUPER</kbd> + <kbd>F</kbd> / <kbd>V</kbd> | Plein écran / Flottante |
-| *(automatique)* | Une fenêtre seule dans son espace occupe tout l'écran, bord à bord ; dès la deuxième, retour aux tuiles |
-| <kbd>SUPER</kbd> + <kbd>J</kbd> / <kbd>P</kbd> | Inverser la découpe / Pseudo-tiling |
-| <kbd>SUPER</kbd> + <kbd>Alt</kbd> + flèches | Changer de fenêtre dans l'espace |
-| <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + flèches | Changer de fenêtre (avec <kbd>Maj</kbd> : la déplacer) |
-| <kbd>SUPER</kbd> + clic gauche / droit | Déplacer / Redimensionner à la souris |
+| <kbd>SUPER</kbd> + <kbd>Q</kbd> | Close |
+| <kbd>SUPER</kbd> + <kbd>F</kbd> / <kbd>V</kbd> | Fullscreen / Floating |
+| *(automatic)* | A window alone on its workspace fills the whole screen, edge to edge; from the second one on, back to tiling |
+| <kbd>SUPER</kbd> + <kbd>J</kbd> / <kbd>P</kbd> | Flip the split / Pseudo-tiling |
+| <kbd>SUPER</kbd> + <kbd>Alt</kbd> + arrows | Switch window within the workspace |
+| <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + arrows | Switch window (with <kbd>Shift</kbd>: move it) |
+| <kbd>SUPER</kbd> + left / right click | Move / Resize with the mouse |
 
-### Espaces de travail
+### Workspaces
 
-Les espaces forment une **grille 3 × 3** :
+The workspaces form a **3 × 3 grid**:
 
 ```
  1 │ 2 │ 3
@@ -128,130 +130,130 @@ Les espaces forment une **grille 3 × 3** :
  7 │ 8 │ 9
 ```
 
-| Raccourci | Action |
+| Shortcut | Action |
 |---|---|
-| <kbd>SUPER</kbd> + flèches | Se déplacer dans la grille (avec <kbd>Maj</kbd> : y emmener la fenêtre) |
-| <kbd>SUPER</kbd> + <kbd>1</kbd>…<kbd>9</kbd> | Aller à un espace (avec <kbd>Maj</kbd> : y envoyer la fenêtre) |
-| <kbd>SUPER</kbd> deux fois | Vue d'ensemble des 9 espaces (clic ou flèches + Entrée pour choisir, Échap pour fermer) |
-| <kbd>SUPER</kbd> + molette | Espace suivant / précédent |
-| 3 doigts sur le pavé tactile | Changer d'espace |
+| <kbd>SUPER</kbd> + arrows | Move around the grid (with <kbd>Shift</kbd>: take the window along) |
+| <kbd>SUPER</kbd> + <kbd>1</kbd>…<kbd>9</kbd> | Go to a workspace (with <kbd>Shift</kbd>: send the window there) |
+| <kbd>SUPER</kbd> twice | Overview of the 9 workspaces (click, or arrows + Enter to pick, Esc to close) |
+| <kbd>SUPER</kbd> + scroll wheel | Next / previous workspace |
+| 3 fingers on the touchpad | Switch workspace |
 
-Les chiffres utilisent les codes de touches : sur un clavier AZERTY, pas besoin de <kbd>Maj</kbd>.
+The number keys use key codes: on an AZERTY keyboard, no need for <kbd>Shift</kbd>.
 
-### Système
+### System
 
-| Raccourci | Action |
+| Shortcut | Action |
 |---|---|
-| <kbd>SUPER</kbd> + <kbd>T</kbd> | Mode tablette (forcer / quitter) |
-| <kbd>SUPER</kbd> + <kbd>K</kbd> | Clavier virtuel |
-| <kbd>SUPER</kbd> + <kbd>R</kbd> | Verrouiller la rotation |
-| <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> | Épingler / désépingler la barre |
-| <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>G</kbd> | Passer sur GNOME |
-| Bouton d'alimentation | Un appui : menu d'alimentation · deux appuis : redémarrer · appui long : éteindre (voir plus bas) |
-| <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> | Capture : on sélectionne une zone tout de suite. Une fine barre au bord gauche de l'écran se déplie au survol (ou au doigt) : photo ou vidéo, zone, fenêtre (on clique dessus) ou écran entier. Photos copiées et rangées dans `~/Images`, vidéos dans `~/Videos` (il faut `wf-recorder`). Pendant une vidéo, le même raccourci l'arrête. Échap annule |
-| <kbd>Impr</kbd> | Capture d'une zone, copiée dans le presse-papiers |
-| <kbd>Maj</kbd> + <kbd>Impr</kbd> | Capture de l'écran entier dans `~/Images` |
-| Touches volume, luminosité, lecture | Elles marchent, même écran verrouillé |
+| <kbd>SUPER</kbd> + <kbd>T</kbd> | Tablet mode (force / leave) |
+| <kbd>SUPER</kbd> + <kbd>K</kbd> | On-screen keyboard |
+| <kbd>SUPER</kbd> + <kbd>R</kbd> | Lock rotation |
+| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> | Pin / unpin the bar |
+| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> | Switch to GNOME |
+| Power button | One press: power menu · two presses: restart · long press: shut down (see below) |
+| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Capture: you select an area right away. A thin strip on the left edge of the screen unfolds on hover (or on tap): photo or video, area, window (click on it) or the whole screen. Photos are copied and saved in `~/Images`, videos in `~/Videos` (needs `wf-recorder`). During a video, the same shortcut stops it. Esc cancels |
+| <kbd>Print</kbd> | Capture an area, copied to the clipboard |
+| <kbd>Shift</kbd> + <kbd>Print</kbd> | Capture the whole screen into `~/Images` |
+| Volume, brightness, media keys | They work, even with the screen locked |
 
-L'appui long demande un petit service à installer une fois. Le script teste d'abord le bouton, et n'installe rien si ça ne marche pas :
+The long press needs a small service, installed once. The script tests the button first, and installs nothing if it doesn't work:
 
 ```bash
-sudo bash ~/dotfiles/hypr/power/install.sh          # « remove » à la fin pour désinstaller
+sudo bash ~/dotfiles/hypr/power/install.sh          # add "remove" at the end to uninstall
 ```
 
 ---
 
-## 🫧 La barre du haut
+## 🫧 The top bar
 
-Cachée par défaut, elle ne prend **aucune place** à l'écran.
+Hidden by default, it takes **no space** on screen.
 
-- **Changer d'espace** montre un instant la grille et le nom de la fenêtre.
-- **Toucher le bord haut** avec la souris, ou ouvrir le lanceur, montre la barre entière. Elle reste tant que la souris est dessus.
-- <kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> la garde affichée.
+- **Switching workspace** shows the grid and the window name for a moment.
+- **Touching the top edge** with the mouse, or opening the launcher, shows the whole bar. It stays while the mouse is on it.
+- <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> keeps it shown.
 
-**Panneau rapide** (`hypr/quick/quick.py`) : un clic sur le son, la luminosité, le Wi-Fi ou le Bluetooth ouvre un panneau aux couleurs du thème, sur le bon onglet. Recliquer, cliquer à côté ou <kbd>Échap</kbd> le ferme. Dans l'onglet son, on choisit la sortie et le micro (haut-parleurs, prise jack, casque Bluetooth ; un casque appairé mais éteint se connecte d'un clic). Le volume appli par appli reste dans les réglages complets (pavucontrol).
+**Quick panel** (`hypr/quick/quick.py`): a click on sound, brightness, Wi-Fi or Bluetooth opens a panel in the theme colors, on the right tab. Clicking again, clicking outside or <kbd>Esc</kbd> closes it.
 
-| Onglet | Ce qu'il fait |
+| Tab | What it does |
 |---|---|
-| 󰕾 Son | Volume et micro (clic sur l'icône : couper), choix de la sortie et de l'entrée (haut-parleurs, casque…) |
-| 󰃠 Luminosité | Curseur (jamais sous 3 %, pour ne pas avoir un écran noir) ; la molette sur l'icône marche toujours |
-| 󰤨 Wi-Fi | Allumer/couper, réseaux autour (bande 2,4 ou 5 GHz), connexion en un clic ; le mot de passe est demandé dans le panneau |
-| 󰂯 Bluetooth | Allumer/couper, connecter ou déconnecter, batterie, recherche et appairage de nouveaux appareils |
+| 󰕾 Sound | Volume and microphone (click the icon: mute), choice of output and input: speakers, headphone jack, Bluetooth headphones. Paired headphones that are switched off connect in one click |
+| 󰃠 Brightness | Slider (never below 3 %, so the screen never goes black); scrolling on the icon still works |
+| 󰤨 Wi-Fi | On/off, networks around (2.4 or 5 GHz band), one-click connection; the password is asked for in the panel |
+| 󰂯 Bluetooth | On/off, connect or disconnect, battery, search and pairing of new devices |
 
-« Réglages complets », en bas du panneau, ouvre l'appli classique. Au clic droit sur l'icône : pavucontrol (son), nm-connection-editor (Wi-Fi), allumer/éteindre (Bluetooth) ; clic molette sur le Bluetooth : blueman.
+"Full settings", at the bottom of the panel, opens the classic app; per-app volume is there (pavucontrol). Right-click on the icon: pavucontrol (sound), nm-connection-editor (Wi-Fi), on/off (Bluetooth); middle-click on Bluetooth: blueman.
 
 ---
 
-## 📱 Mode tablette
+## 📱 Tablet mode
 
-Il s'active tout seul quand l'écran est replié et se coupe quand on le déplie.
+It turns on by itself when the screen is folded back, and off when it is unfolded.
 
-| Geste | Action |
+| Gesture | Action |
 |---|---|
-| Glisser depuis le **haut** | Panneau : volume, luminosité, lecture, Bluetooth, outils |
-| Glisser depuis le **bas** | Quitter le plein écran, sinon ouvrir les applis |
-| Glisser depuis la **gauche / droite** | Changer d'espace |
+| Swipe from the **top** | Panel: volume, brightness, playback, Bluetooth, tools |
+| Swipe from the **bottom** | Leave fullscreen, otherwise open the apps |
+| Swipe from the **left / right** | Switch workspace |
 
-- **Une fenêtre à la fois.** La barre du bas donne accès aux applis, aux fenêtres, aux espaces et au clavier.
-- **Rotation** : l'écran, le tactile et le stylet tournent ensemble. La rotation se verrouille depuis le panneau.
-- **Stylet** : l'icône stylet coupe le tactile pour que la paume ne gêne pas. Touche-la avec le stylet pour le réactiver, ou d'un petit appui du doigt après avoir lancé une fois `sudo bash ~/dotfiles/hypr/tablet/tactile-install.sh`.
-- **Clavier** : des touches en îlots, posées **par-dessus** les fenêtres sans les écraser. Il marche aussi sur l'écran de verrouillage.
-- **Notes** : si `rnote` ou `xournalpp` est installé, un bouton Notes apparaît.
+- **One window at a time.** The bottom bar gives access to the apps, the windows, the workspaces and the keyboard.
+- **Rotation**: the screen, touch and stylus rotate together. Rotation can be locked from the panel.
+- **Stylus**: the stylus icon turns touch off so your palm doesn't get in the way. Tap it with the stylus to turn touch back on, or with a short finger tap after running `sudo bash ~/dotfiles/hypr/tablet/tactile-install.sh` once.
+- **Keyboard**: island-style keys, laid **over** the windows without squashing them. It also works on the lock screen.
+- **Notes**: if `rnote` or `xournalpp` is installed, a Notes button shows up.
 
 ---
 
-## 🎨 Fonds d'écran et thèmes
+## 🎨 Wallpapers and themes
 
-<kbd>SUPER</kbd> + <kbd>W</kbd> ouvre le menu. Il a trois onglets ; <kbd>Maj</kbd> + <kbd>←</kbd>/<kbd>→</kbd> passe de l'un à l'autre.
+<kbd>SUPER</kbd> + <kbd>W</kbd> opens the menu. It has three tabs; <kbd>Shift</kbd> + <kbd>←</kbd>/<kbd>→</kbd> moves between them.
 
-| Onglet | Contenu |
+| Tab | Content |
 |---|---|
-| **Statique** | les images de `~/Pictures/Wallpapers/static` |
-| **Animé** | les vidéos de `~/Pictures/Wallpapers/animated` (il faut `mpvpaper`) |
-| **Thème** | *Auto* (couleurs prises dans le fond) ou *Bubblegum* (palette fixe) |
+| **Static** | the images in `~/Pictures/Wallpapers/static` |
+| **Animated** | the videos in `~/Pictures/Wallpapers/animated` (needs `mpvpaper`) |
+| **Theme** | *Auto* (colors taken from the wallpaper) or *Bubblegum* (fixed palette) |
 
-Pour ajouter un fond, il suffit de déposer le fichier dans le bon dossier.
+To add a wallpaper, just drop the file in the right folder.
 
-### L'explorateur de fichiers
+### The file manager
 
-Fichiers (Nautilus) suit le thème : fond translucide et flouté, barre latérale en pilules, dossiers à la couleur du moment. Le style se règle dans `gtk/style.css` ; relance ensuite `theme.sh apply`. Une fenêtre déjà ouverte garde ses anciennes couleurs jusqu'à sa réouverture.
+Files (Nautilus) follows the theme: translucent, blurred background, pill-shaped sidebar, folders in the current color. The style lives in `gtk/style.css`; run `theme.sh apply` afterwards. A window that is already open keeps its old colors until it is reopened.
 
-Le lanceur (<kbd>SUPER</kbd> + <kbd>Espace</kbd>, `rofi/launcher.rasi`) affiche chaque appli avec son icône **tout à droite**, recolorée aux couleurs du thème : `hypr/scripts/app-icons.py` passe les icônes habituelles en dégradé (sombre → couleur *overlay*, clair → accent) et les range dans un thème d'icônes à part, `Rice-apps`, que seul le lanceur utilise. `theme.sh` le relance à chaque changement de couleurs. Après l'installation d'une nouvelle appli, lance `~/dotfiles/hypr/scripts/app-icons.py` pour qu'elle ait aussi son icône recolorée (sinon elle garde l'originale). Pour des icônes plus contrastées, change `overlay` en `surface` dans ce script.
+The launcher (<kbd>SUPER</kbd> + <kbd>Space</kbd>, `rofi/launcher.rasi`) shows each app with its icon **on the far right**, recolored in the theme colors: `hypr/scripts/app-icons.py` turns the usual icons into a gradient (dark → *overlay* color, light → accent) and stores them in a separate icon theme, `Rice-apps`, that only the launcher uses. `theme.sh` runs it again on every color change. After installing a new app, run `~/dotfiles/hypr/scripts/app-icons.py` so it gets a recolored icon too (otherwise it keeps the original one). For more contrasted icons, change `overlay` to `surface` in that script.
 
-Les couleurs s'appliquent aussi aux autres applis GNOME récentes, y compris dans la session GNOME. Pour revenir au style d'origine, supprime le lien `~/.config/gtk-4.0/gtk.css`, puis `gsettings reset org.gnome.desktop.interface icon-theme`.
+The colors also apply to other recent GNOME apps, including in the GNOME session. To go back to the original style, delete the link `~/.config/gtk-4.0/gtk.css`, then run `gsettings reset org.gnome.desktop.interface icon-theme`.
 
-### Le navigateur Zen
+### The Zen browser
 
-L'interface et les pages internes de Zen (réglages, nouvel onglet) prennent aussi les couleurs du thème, **à son prochain lancement**. Les sites et les fenêtres privées ne changent pas. Le style est dans `zen/chrome.css` et `zen/content.css`.
+Zen's interface and internal pages (settings, new tab) also take the theme colors, **the next time it starts**. Websites and private windows don't change. The style is in `zen/chrome.css` and `zen/content.css`.
 
-Ces couleurs passent devant celles choisies dans Zen pour chaque espace. Pour les retirer, enlève la ligne `zen/apply.sh` de `hypr/scripts/theme.sh`, puis supprime les fichiers `rice-*.css` du dossier `chrome` de ton profil.
+These colors take priority over the ones chosen in Zen for each workspace. To remove them, delete the `zen/apply.sh` line from `hypr/scripts/theme.sh`, then delete the `rice-*.css` files from the `chrome` folder of your profile.
 
-### Les mails (Thunderbird)
+### Mail (Thunderbird)
 
-L'interface de Thunderbird (barre latérale, dossiers, liste des messages, boutons, sélection) prend les couleurs du thème, **à son prochain lancement**. Les panneaux sont **translucides** (le fond d'écran passe derrière, flouté, comme dans kitty) et la page d'accueil (appel aux dons) est remplacée par un fond uni. La fenêtre de rédaction suit aussi le thème, zone d'écriture comprise (`thunderbird/content.css` ne vise que cette zone : ce style n'est jamais envoyé avec le mail). Quand le mode sombre des mails est actif (la lune dans l'en-tête du message), les mails reçus sont translucides, sur un voile du thème. Lune coupée, ils retrouvent leurs couleurs d'origine sur une page blanche. Le style est dans `thunderbird/chrome.css` : il remplace les variables de couleur de Thunderbird plutôt que chaque élément, pour mieux suivre ses mises à jour. Pour le retirer : même méthode que pour Zen, avec `thunderbird/apply.sh`.
+Thunderbird's interface (sidebar, folders, message list, buttons, selection) takes the theme colors, **the next time it starts**. The panes are **translucent** (the wallpaper shows behind, blurred, like in kitty) and the start page (a donation appeal) is replaced by a plain background. The compose window follows the theme too, writing area included (`thunderbird/content.css` only targets that area: this style is never sent with the mail). When the mail dark mode is on (the moon in the message header), received mails are translucent, on a theme veil. With the moon off, they get their original colors back, on a white page. The style is in `thunderbird/chrome.css`: it replaces Thunderbird's color variables rather than each element, to survive its updates better. To remove it: same method as for Zen, with `thunderbird/apply.sh`.
 
-**Mails translucides : une étape avec sudo.** Le cadre qui affiche les mails peint un fond opaque, qu'aucun style ne peut retirer. Un petit script lu par Thunderbird au démarrage (`thunderbird/autoconfig/mozilla.cfg`) lui pose l'attribut qui le rend transparent. Il s'installe dans le dossier du programme :
+**Translucent mails: one step with sudo.** The frame that shows mails paints an opaque background that no style can remove. A small script that Thunderbird reads at startup (`thunderbird/autoconfig/mozilla.cfg`) gives it the attribute that makes it transparent. It is installed in the program's folder:
 
 ```bash
 sudo install -m 644 ~/dotfiles/thunderbird/autoconfig/autoconfig.js /usr/lib/thunderbird/defaults/pref/autoconfig.js
 sudo install -m 644 ~/dotfiles/thunderbird/autoconfig/mozilla.cfg /usr/lib/thunderbird/mozilla.cfg
 ```
 
-Ce sont des copies (pas des liens) : seul root peut les modifier, puisque ce script tourne avec tous les droits dans Thunderbird. Les mises à jour de Thunderbird ne les effacent pas. Après une modification du script dans le repo, relance ces deux commandes. Pour tout retirer : `sudo rm /usr/lib/thunderbird/mozilla.cfg /usr/lib/thunderbird/defaults/pref/autoconfig.js`.
+These are copies (not links): only root can edit them, since this script runs with full rights inside Thunderbird. Thunderbird updates don't erase them. After changing the script in the repo, run these two commands again. To remove everything: `sudo rm /usr/lib/thunderbird/mozilla.cfg /usr/lib/thunderbird/defaults/pref/autoconfig.js`.
 
-### La transition en bulle
+### The bubble transition
 
-Quand tu changes de fond, le nouveau s'ouvre comme une **bulle de savon** à partir du curseur. Son reflet prend les couleurs du thème. Le programme (`hypr/transition/bulle.c`) se compile tout seul la première fois.
+When you change wallpaper, the new one opens like a **soap bubble** from the cursor. Its highlight takes the theme colors. The program (`hypr/transition/bubble.c`) builds itself the first time.
 
-Pour changer de fond sans transition :
+To change wallpaper without the transition:
 
 ```bash
-RICE_NO_TRANSITION=1 ~/.config/hypr/scripts/wallpaper.sh set FICHIER
+RICE_NO_TRANSITION=1 ~/.config/hypr/scripts/wallpaper.sh set FILE
 ```
 
-### Les fonds créés par code
+### Wallpapers made with code
 
-Six images générées par `hypr/wallpapers/make.py` : `meduses`, `dunes`, `lune`, `attracteur`, `relief` et `penrose`.
+Six images generated by `hypr/wallpapers/make.py`: `jellyfish`, `dunes`, `moon`, `attractor`, `relief` and `penrose`.
 
 ```bash
 bash ~/dotfiles/hypr/wallpapers/build.sh
@@ -259,45 +261,45 @@ bash ~/dotfiles/hypr/wallpapers/build.sh
 
 ### AXOLOTLS 🦎
 
-Un banc d'axolotls en ASCII qui nagent **en 3D** dans le noir, en boucle parfaite de 40 secondes : création du rice, dans la même ambiance que GOLDFISH, mais sans une ligne de son code. `hypr/axolotl/render.py` modélise chaque axolotl en volume (tête large et plate, yeux brillants, sourire, branchies en plumeau, pattes, nageoires, sillons sur les flancs, taches de rousseur) et le filme avec une caméra en perspective : ils viennent vers toi, s'éloignent dans le brouillard, se penchent dans les virages et nagent par à-coups. Leur peau est écrite avec les lettres du mot « axolotl ».
+A school of ASCII axolotls swimming **in 3D** in the dark, as a perfect 40-second loop: an original creation of the rice, in the same mood as GOLDFISH, but without a single line of its code. `hypr/axolotl/render.py` models each axolotl as a volume (wide flat head, shiny eyes, smile, feathery gills, legs, fins, grooves on the flanks, freckles) and films it with a perspective camera: they come towards you, drift away into the fog, lean into turns and swim in bursts. Their skin is written with the letters of the word "axolotl".
 
 ```bash
-bash ~/dotfiles/hypr/axolotl/build.sh      # 2 à 5 minutes ; crée axolotls.mp4 et axolotls.png
+bash ~/dotfiles/hypr/axolotl/build.sh      # 2 to 5 minutes; creates axolotls.mp4 and axolotls.png
 ```
 
-Pour changer leurs couleurs, leur taille, leur trajet ou leur nombre : la liste `SCHOOL` à la fin de `render.py` (une ligne par axolotl : couleur, taille, centre et rayons de son trajet en ellipse, nombre de tours par boucle), et les teintes dans `SKINS`. Plus `z` est petit, plus il passe près de la caméra.
+To change their colors, size, path or number: the `SCHOOL` list at the end of `render.py` (one line per axolotl: color, size, center and radii of its elliptical path, laps per loop), and the shades in `SKINS` (`pink`, `peach`, `lilac`, `gold`). The smaller `z` is, the closer it passes to the camera.
 
-### Les œuvres de JIN2
+### JIN2's works
 
-**GOLDFISH** et **SKIPPED A BEAT** sont des ASCII arts animés de **JIN2** ([@jin_22ee](https://instagram.com/jin_22ee)). Tout le mérite lui revient.
+**GOLDFISH** and **SKIPPED A BEAT** are animated ASCII artworks by **JIN2** ([@jin_22ee](https://instagram.com/jin_22ee)). All credit goes to them.
 
-Leur licence interdit de les redistribuer : ils ne sont **pas** dans ce repo. Les scripts les téléchargent chez l'artiste et en font la vidéo sur ta machine.
+Their licence forbids redistributing them: they are **not** in this repo. The scripts download them from the artist and make the video on your machine.
 
-| Œuvre | Source | Commande |
+| Work | Source | Command |
 |---|---|---|
-| GOLDFISH | [code source](https://github.com/JIN2-ASCII/-JIN2-ASCII/tree/main/GOLDFISH) | `bash ~/dotfiles/hypr/goldfish/build.sh` |
-| SKIPPED A BEAT | [code source](https://github.com/JIN2-ASCII/-JIN2-ASCII/tree/main/SKIPPED-A-BEAT) | `bash ~/dotfiles/hypr/skipped/build.sh` |
+| GOLDFISH | [source code](https://github.com/JIN2-ASCII/-JIN2-ASCII/tree/main/GOLDFISH) | `bash ~/dotfiles/hypr/goldfish/build.sh` |
+| SKIPPED A BEAT | [source code](https://github.com/JIN2-ASCII/-JIN2-ASCII/tree/main/SKIPPED-A-BEAT) | `bash ~/dotfiles/hypr/skipped/build.sh` |
 
-Les deux tournent en boucle parfaite, sans coupure visible.
+Both run as perfect loops, with no visible cut.
 
 ---
 
-## 💓 Un fond qui bat à ton rythme
+## 💓 A wallpaper that beats with your heart
 
-*SKIPPED A BEAT* existe en deux versions :
+*SKIPPED A BEAT* comes in two versions:
 
-- **`skipped-a-beat-calme`** bat toujours à la vitesse d'origine ;
-- **`skipped-a-beat`** suit ton pouls.
+- **`skipped-a-beat-calm`** always beats at the original speed;
+- **`skipped-a-beat`** follows your pulse.
 
-À la main, `heartbeat.sh 72` le cale sur 72 battements par minute. La vitesse change en douceur et la boucle reste parfaite.
+By hand, `heartbeat.sh 72` sets it to 72 beats per minute. The speed changes smoothly and the loop stays perfect.
 
-Avec une montre **Withings** (ScanWatch 2), `hypr/heart/withings.py` s'en occupe tout seul : il lit ton dernier pouls toutes les 10 minutes.
+With a **Withings** watch (ScanWatch 2), `hypr/heart/withings.py` does it by itself: it reads your latest pulse every 10 minutes.
 
 <details>
-<summary><b>Brancher sa montre Withings (une seule fois)</b></summary>
+<summary><b>Connecting your Withings watch (only once)</b></summary>
 
-1. Crée une appli sur [developer.withings.com](https://developer.withings.com). Comme adresse de retour, mets une page à toi, par exemple ta page GitHub.
-2. Mets ses identifiants dans `~/.config/rice/withings.json` :
+1. Create an app on [developer.withings.com](https://developer.withings.com). As the callback address, use a page of your own, for example your GitHub page.
+2. Put its credentials in `~/.config/rice/withings.json`:
    ```json
    {
      "client_id": "…",
@@ -305,158 +307,174 @@ Avec une montre **Withings** (ScanWatch 2), `hypr/heart/withings.py` s'en occupe
      "redirect_uri": "https://…"
    }
    ```
-   puis protège le fichier : `chmod 600 ~/.config/rice/withings.json`.
-3. Lance `~/.config/hypr/heart/withings.py login`, connecte-toi, puis **copie l'adresse** de la page d'arrivée. Le script la lit tout seul dans le presse-papiers.
-4. Pour vérifier : `~/.config/hypr/heart/withings.py bpm`.
+   then protect the file: `chmod 600 ~/.config/rice/withings.json`.
+3. Run `~/.config/hypr/heart/withings.py login`, log in, then **copy the address** of the page you land on. The script reads it from the clipboard by itself.
+4. To check: `~/.config/hypr/heart/withings.py bpm`.
 
 > [!IMPORTANT]
-> Ce fichier contient un secret : il reste hors du repo. Ne le commit jamais.
+> This file holds a secret: it stays out of the repo. Never commit it.
 
-Le pouls n'arrive chez Withings qu'après une **synchronisation** de la montre avec l'appli du téléphone. Le fond suit donc ton rythme récent, pas chaque battement.
+The pulse only reaches Withings after the watch **syncs** with the phone app. So the wallpaper follows your recent rhythm, not every single beat.
 
 </details>
 
 ---
 
-## 🎮 Jouer à sa Xbox à distance
+## 🎮 Playing your Xbox remotely
 
-La console fait tourner le jeu, le PC l'affiche. L'appli est [Greenlight](https://github.com/unknownskl/greenlight), non officielle et open source :
+The console runs the game, the PC displays it. The app is [Greenlight](https://github.com/unknownskl/greenlight), unofficial and open source:
 
 ```bash
 bash ~/dotfiles/hypr/xbox/install.sh
 ```
 
-1. Sur la Xbox, active *Paramètres → Appareils et connexions → Fonctionnalités à distance*.
-2. Ouvre **Xbox (Greenlight)** dans le lanceur et connecte-toi avec le même compte Microsoft.
-3. Branche ou appaire une manette, puis choisis ta console.
+1. On the Xbox, turn on *Settings → Devices & connections → Remote features*.
+2. Open **Xbox (Greenlight)** in the launcher and sign in with the same Microsoft account.
+3. Plug in or pair a controller, then pick your console.
 
-Pour moins de latence : console en Ethernet, PC en Wi-Fi 5 GHz. `hypr/scripts/xbox.sh` contourne les pilotes graphiques du paquet, qui plantent sur ce PC.
+For less latency: console on Ethernet, PC on 5 GHz Wi-Fi. `hypr/scripts/xbox.sh` works around the package's graphics drivers, which crash on this PC.
 
 ---
 
-## 🪟 Des sites en applis
+## 🪟 Websites as apps
 
-Un site dans sa propre fenêtre, avec son icône dans le lanceur. La connexion est gardée, et les liens vers d'autres sites s'ouvrent dans Zen :
+A website in its own window, with its icon in the launcher. The login is kept, and links to other sites open in Zen:
 
 ```bash
 ~/dotfiles/webapps/add.sh duolingo https://www.duolingo.com Duolingo \
     https://d35aaqx5ub95lt.cloudfront.net/images/duolingo-touch-icon2.png
-~/dotfiles/webapps/add.sh --remove duolingo      # l'enlever
+~/dotfiles/webapps/add.sh --remove duolingo      # remove it
 ```
 
-**Bloqueur de pubs** (`webapps/adblock.py`), actif dans toutes ces applis :
-- les serveurs de pub et de pistage de la [liste de Peter Lowe](https://pgl.yoyo.org/adservers/) sont bloqués. La liste est téléchargée sur le PC et rafraîchie chaque semaine ;
-- sur YouTube, dont les pubs viennent de ses propres serveurs, `youtube.css` masque les encarts et `youtube.js` saute les pubs vidéo, son coupé le temps de la pub. YouTube change souvent son site : si des pubs reviennent, ces deux fichiers sont à mettre à jour.
+**Ad blocker** (`webapps/adblock.py`), active in all these apps:
+- the ad and tracking servers of [Peter Lowe's list](https://pgl.yoyo.org/adservers/) are blocked. The list is downloaded to the PC and refreshed every week;
+- on YouTube, whose ads come from its own servers, `youtube.css` hides the banners and `youtube.js` skips video ads, muted while the ad lasts. YouTube changes its site often: if ads come back, these two files need updating.
 
-Pour lancer une appli sans bloqueur : `RICE_NO_ADBLOCK=1 ~/dotfiles/webapps/webapp.py NOM ADRESSE`.
+To run an app without the blocker: `RICE_NO_ADBLOCK=1 ~/dotfiles/webapps/webapp.py NAME ADDRESS`.
 
-**Notifications** : un site peut afficher des notifications (messages WhatsApp…) s'il les demande pour lui-même ; elles passent par mako comme les autres.
+**Notifications**: a site can show notifications (WhatsApp messages…) if it asks for them for itself; they go through mako like the others.
 
-Installées ici : Duolingo, YouTube, TikTok, Chess.com, WhatsApp (`add.sh whatsapp https://web.whatsapp.com WhatsApp https://web.whatsapp.com/apple-touch-icon.png`).
+Installed here: Duolingo, YouTube, TikTok, Chess.com, WhatsApp (`add.sh whatsapp https://web.whatsapp.com WhatsApp https://web.whatsapp.com/apple-touch-icon.png`).
 
-Si un site refuse le navigateur (Outlook en ligne affiche « OwaBasicUnsupportedException ») : `RICE_WEBAPP_UA=safari`, à ajouter devant la commande (dans la ligne `Exec=env RICE_WEBAPP_UA=safari …` du fichier `.desktop` de l'appli). L'appli se présente alors comme Safari sur Mac, qui utilise le même moteur.
+If a site rejects the browser (Outlook on the web shows "OwaBasicUnsupportedException"): add `RICE_WEBAPP_UA=safari` in front of the command (in the `Exec=env RICE_WEBAPP_UA=safari …` line of the app's `.desktop` file). The app then introduces itself as Safari on Mac, which uses the same engine.
 
-Dans la fenêtre : <kbd>Ctrl</kbd> + <kbd>R</kbd> recharge, <kbd>Alt</kbd> + <kbd>←</kbd> revient en arrière. Le micro est autorisé pour le site lui-même (exercices de prononciation).
-
----
-
-## 🔀 Passer de Hyprland à GNOME
-
-<kbd>SUPER</kbd> + <kbd>Maj</kbd> + <kbd>G</kbd> demande à GDM de présélectionner GNOME, puis ferme la session. Il suffit de retaper ton mot de passe.
-
-Depuis GNOME, la commande `switch-session hyprland` fait le chemin inverse. Pour en faire un raccourci, va dans *Paramètres → Clavier → Raccourcis personnalisés*.
+In the window: <kbd>Ctrl</kbd> + <kbd>R</kbd> reloads, <kbd>Alt</kbd> + <kbd>←</kbd> goes back. The microphone is allowed for the site itself (pronunciation exercises).
 
 ---
 
-## 🗂️ Ce qu'il y a dans le repo
+## 🌍 Language
+
+The rice speaks **English** by default, or **French**. Open **Language** in the launcher (<kbd>SUPER</kbd> + <kbd>Space</kbd>, type "lang") and pick one. Panels, menus, notifications, the bar and the lock screen follow; a panel that is already open changes the next time it opens.
+
+How it works, to translate something new:
+
+- every on-screen text is written in English in the code and goes through a small `t()` function: `hypr/lib/i18n.py` for Python, `hypr/lib/i18n.sh` for shell scripts;
+- the French translations are in `hypr/lib/fr.json`, as `"English text": "French text"`. A text that isn't in the table simply shows in English;
+- the choice is stored in `~/.config/rice/lang` (`en` or `fr`); `hypr/scripts/language.sh en|fr` switches from a terminal;
+- Waybar can't call `t()`: its few texts go into `~/.local/state/rice/waybar-texts.json`, written by `language.sh`.
+
+Apps (Zen, Thunderbird, Files…) and dates follow the **system** language instead, which is set with `localectl` (sudo).
+
+---
+
+## 🔀 Switching from Hyprland to GNOME
+
+<kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> asks GDM to preselect GNOME, then logs out. Just type your password again.
+
+From GNOME, the command `switch-session hyprland` goes the other way. To make it a shortcut, go to *Settings → Keyboard → Custom Shortcuts*.
+
+---
+
+## 🗂️ What's in the repo
 
 ```
 dotfiles/
-├── install.sh              installation complète
+├── install.sh              full installation
 ├── hypr/
-│   ├── hyprland.lua        config principale : raccourcis, règles, démarrage
-│   ├── hyprlock.conf       écran de verrouillage
-│   ├── hypridle.conf       veille
-│   ├── scripts/            barre, thème, fonds, tablette, Bluetooth…
-│   ├── quick/              panneau rapide de la barre : son, luminosité, Wi-Fi, Bluetooth
-│   ├── capture/            outil de capture : zone tout de suite, panneau caché à gauche (photo/vidéo)
-│   ├── tablet/             mode tablette : interface, gestes, clavier
-│   ├── transition/         la bulle entre deux fonds (C + OpenGL)
-│   ├── expo/               vue d'ensemble des espaces (module hyprexpo)
-│   ├── power/              appui long sur le bouton d'alimentation
-│   ├── xbox/               Greenlight : jouer à sa Xbox à distance
-│   ├── heart/              lecture du pouls chez Withings
-│   ├── wallpapers/         les six fonds créés par code
-│   ├── axolotl/            le fond animé AXOLOTLS
-│   ├── goldfish/           rendu local de GOLDFISH
-│   └── skipped/            rendu local de SKIPPED A BEAT
-├── waybar/                 les deux barres et leur style
-├── webapps/                sites en applis (Duolingo…)
-├── thunderbird/            style de Thunderbird (mails)
-├── zen/                    style du navigateur Zen
-├── gtk/                    style de l'explorateur de fichiers
+│   ├── hyprland.lua        main config: shortcuts, rules, startup
+│   ├── hyprlock.conf       lock screen
+│   ├── hypridle.conf       idle and sleep
+│   ├── scripts/            bar, theme, wallpapers, tablet, Bluetooth, language…
+│   ├── lib/                on-screen texts: t() and the French translations
+│   ├── quick/              the bar's quick panel: sound, brightness, Wi-Fi, Bluetooth
+│   ├── capture/            capture tool: area right away, hidden panel on the left (photo/video)
+│   ├── tablet/             tablet mode: interface, gestures, keyboard
+│   ├── transition/         the bubble between two wallpapers (C + OpenGL)
+│   ├── expo/               workspace overview (hyprexpo plugin)
+│   ├── power/              long press on the power button
+│   ├── xbox/               Greenlight: play your Xbox remotely
+│   ├── heart/              reading the pulse from Withings
+│   ├── wallpapers/         the six wallpapers made with code
+│   ├── axolotl/            the AXOLOTLS animated wallpaper
+│   ├── goldfish/           local render of GOLDFISH
+│   └── skipped/            local render of SKIPPED A BEAT
+├── waybar/                 the two bars and their style
+├── webapps/                websites as apps (Duolingo…)
+├── thunderbird/            Thunderbird's style (mail)
+├── zen/                    the Zen browser's style
+├── gtk/                    the file manager's style
 ├── kitty/ fuzzel/ mako/ rofi/
-│   └── kitty/rice.bash     # fonctions du terminal (cmatrix sans rectangle), chargées par ~/.bashrc
-└── docs/                   images de ce README
+│   └── kitty/rice.bash     # terminal functions (cmatrix without a rectangle), loaded by ~/.bashrc
+└── docs/                   images for this README
 ```
 
-Les couleurs générées, les programmes compilés et les secrets vivent **hors du repo**, dans `~/.local/state/rice` et `~/.config/rice`.
+Generated colors, compiled programs and secrets live **outside the repo**, in `~/.local/state/rice` and `~/.config/rice`.
 
-Pour retoucher la palette Bubblegum, modifie `hypr/scripts/theme.sh`.
+To retouch the Bubblegum palette, edit `hypr/scripts/theme.sh`.
 
 ---
 
-## 💾 Enregistrer un changement
+## 💾 Saving a change
 
-Après avoir modifié la config, envoie-la sur GitHub :
+After changing the config, send it to GitHub:
 
 ```bash
 cd ~/dotfiles
-git status                          # voir ce qui a changé
-git add -A                          # tout prendre
-git commit -m "ce que j'ai changé"  # enregistrer une version
-git push                            # envoyer sur GitHub
+git status                          # see what changed
+git add -A                          # take everything
+git commit -m "what I changed"      # save a version
+git push                            # send it to GitHub
 ```
 
-Pour revenir en arrière sur un fichier pas encore enregistré : `git restore FICHIER`.
+To undo changes to a file that isn't committed yet: `git restore FILE`.
 
 
 ---
 
-## 🩹 Dépannage
+## 🩹 Troubleshooting
 
 <details>
-<summary><b>Le double appui sur SUPER ne fait plus rien</b></summary>
+<summary><b>Double-pressing SUPER does nothing anymore</b></summary>
 
-Après une mise à jour de Hyprland, le module se désactive tout seul. Recompile-le :
+After a Hyprland update, the plugin turns itself off. Rebuild it:
 
 ```bash
 bash ~/dotfiles/hypr/expo/build.sh
 ```
 
-S'il annonce qu'aucune version n'est vérifiée, la nouvelle version de Hyprland n'est pas encore prévue dans le script : il faut y ajouter le commit compatible de [hyprexpo](https://github.com/sandwichfarm/hyprexpo).
+If it says no version is checked, the new Hyprland version isn't in the script yet: the compatible commit of [hyprexpo](https://github.com/sandwichfarm/hyprexpo) has to be added to it.
 </details>
 
 <details>
-<summary><b>Une barre rouge apparaît en haut de l'écran</b></summary>
+<summary><b>A red bar shows up at the top of the screen</b></summary>
 
-La config Lua de Hyprland est récente, et une option a peut-être changé de nom. La barre d'erreur donne la ligne fautive. Tu peux aussi lancer :
+Hyprland's Lua config is recent, and an option may have been renamed. The error bar gives the faulty line. You can also run:
 
 ```bash
 hyprctl configerrors
 ```
 
-Les options qui bougent le plus souvent sont celles du pavé tactile (`tap_to_click`, etc.). Vérifie leur nom exact dans le [wiki Hyprland](https://wiki.hyprland.org).
+The options that move most often are the touchpad ones (`tap_to_click`, etc.). Check their exact name in the [Hyprland wiki](https://wiki.hyprland.org).
 </details>
 
 <details>
-<summary><b>L'écran tourne dans le mauvais sens</b></summary>
+<summary><b>The screen rotates the wrong way</b></summary>
 
-Dans `hypr/scripts/autorotate.sh`, échange les valeurs `1` et `3`.
+In `hypr/scripts/autorotate.sh`, swap the values `1` and `3`.
 </details>
 
 <details>
-<summary><b>La barre ne s'affiche plus</b></summary>
+<summary><b>The bar doesn't show anymore</b></summary>
 
 ```bash
 pkill -f waybar-autohide.sh; pkill waybar
@@ -465,29 +483,29 @@ hyprctl dispatch 'hl.dsp.exec_cmd("~/.config/hypr/scripts/waybar-autohide.sh")'
 </details>
 
 <details>
-<summary><b>Le fond ne bat plus à mon rythme</b></summary>
+<summary><b>The wallpaper doesn't beat with my heart anymore</b></summary>
 
-- Vérifie que la montre a été synchronisée récemment avec l'appli Withings.
-- Teste `~/.config/hypr/heart/withings.py bpm`. S'il se plaint de la connexion, relance `withings.py login`.
+- Check that the watch synced recently with the Withings app.
+- Try `~/.config/hypr/heart/withings.py bpm`. If it complains about the login, run `withings.py login` again.
 </details>
 
 <details>
-<summary><b>Et quand on ferme le capot ?</b></summary>
+<summary><b>What about closing the lid?</b></summary>
 
-Pas de raccourci spécial : le système met en veille, et hypridle verrouille juste avant.
+No special shortcut: the system goes to sleep, and hypridle locks just before.
 </details>
 
 ---
 
 ## 📄 Licence
 
-Le code de ce repo est sous [licence MIT](LICENSE) : tu peux le copier, le modifier et le partager, en gardant la mention de licence. Elle ne couvre pas ce qui vient d'ailleurs :
-- les œuvres de JIN2, qui ne sont pas dans ce repo et restent sous sa licence ;
-- `hypr/transition/wlr-layer-shell-unstable-v1.xml`, sous sa propre licence (indiquée dans le fichier) ;
-- le module hyprexpo, téléchargé à la compilation (licence BSD-3).
+The code in this repo is under the [MIT licence](LICENSE): you can copy, change and share it, as long as you keep the licence notice. It doesn't cover what comes from elsewhere:
+- JIN2's works, which are not in this repo and stay under their licence;
+- `hypr/transition/wlr-layer-shell-unstable-v1.xml`, under its own licence (stated in the file);
+- the hyprexpo plugin, downloaded at build time (BSD-3 licence).
 
 ---
 
 <p align="center">
-  <sub>Fait avec 🩷 sur un Framework Laptop 12 Bubblegum · œuvres ASCII de <a href="https://instagram.com/jin_22ee">JIN2</a></sub>
+  <sub>Made with 🩷 on a Framework Laptop 12 Bubblegum · ASCII works by <a href="https://instagram.com/jin_22ee">JIN2</a></sub>
 </p>

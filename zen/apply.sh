@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Met Zen aux couleurs du thème. Appelé par scripts/theme.sh ; visible au prochain lancement de Zen.
-#   apply.sh [dossier du profil]     (par défaut : le profil utilisé par Zen)
+# Puts Zen in the theme colors. Called by scripts/theme.sh; shows up the next time Zen starts.
+#   apply.sh [profile folder]     (default: the profile Zen uses)
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -10,7 +10,7 @@ ROOT="$HOME/.var/app/app.zen_browser.zen/.zen"
 profile="${1:-}"
 if [ -z "$profile" ]; then
     name="$(sed -n 's/^Default=//p' "$ROOT/installs.ini" 2>/dev/null | head -1)"
-    [ -n "$name" ] || exit 0          # Zen n'est pas installé ou jamais lancé
+    [ -n "$name" ] || exit 0          # Zen isn't installed or has never been started
     profile="$ROOT/$name"
 fi
 [ -d "$profile" ] || exit 0
@@ -20,7 +20,7 @@ vars=":root { --rice-base: #$base; --rice-surface: #$surface; --rice-overlay: #$
 for part in chrome content; do
     { cat "$HERE/$part.css"; echo "$vars"; } > "$profile/chrome/rice-$part.css"
     user="$profile/chrome/user${part^}.css"
-    # Ajoute l'import en tête, sans toucher au reste d'un fichier déjà présent
+    # Adds the import at the top, without touching the rest of an existing file
     grep -qs "rice-$part.css" "$user" || { new="@import url(\"rice-$part.css\");"; [ -f "$user" ] && new+=$'\n'"$(cat "$user")"; printf '%s\n' "$new" > "$user"; }
 done
 

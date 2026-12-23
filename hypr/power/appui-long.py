@@ -1,12 +1,12 @@
 #!/usr/bin/python3 -I
-"""Éteint le PC quand le bouton d'alimentation reste enfoncé (service root).
+"""Shuts the PC down when the power button is held (root service).
 
-Le bouton ACPI envoie « appuyé » et « relâché » en même temps : sa durée est
-invisible. On attend donc un appui, puis on lit l'état réel du bouton dans le
-contrôleur du Framework (/dev/cros_ec, lecture seule). Rien ne tourne au repos.
+The ACPI button sends "pressed" and "released" at the same time: how long it is
+held is invisible. So we wait for a press, then read the button's real state in
+the Framework controller (/dev/cros_ec, read-only). Nothing runs while idle.
 
   appui-long.py         service
-  appui-long.py --test  vérifie que l'appui long est bien vu, sans rien éteindre
+  appui-long.py --test  checks that the long press is seen, without shutting anything down
 """
 import fcntl, glob, os, select, struct, subprocess, sys, time
 
@@ -28,11 +28,11 @@ def button():
         with open(d + "/device/phys") as f:
             if f.read().startswith("PNP0C0C/"):
                 return "/dev/input/" + os.path.basename(d)
-    sys.exit("Bouton d'alimentation introuvable")
+    sys.exit("Power button not found")
 
 
 def held(ec):
-    """Durée pendant laquelle le bouton reste enfoncé, plafonnée à HOLD."""
+    """How long the button stays pressed, capped at HOLD."""
     start = time.monotonic()
     while pressed(ec):
         if time.monotonic() - start >= HOLD:
@@ -44,14 +44,14 @@ def held(ec):
 def main():
     test = "--test" in sys.argv
     ec = os.open("/dev/cros_ec", os.O_RDWR | os.O_CLOEXEC)
-    pressed(ec)                 # échoue tout de suite si la lecture n'est pas possible
+    pressed(ec)                 # fails right away if reading isn't possible
     dev = os.open(button(), os.O_RDONLY | os.O_CLOEXEC)
     if test:
-        print("Garde le bouton d'alimentation enfoncé 2 secondes, puis relâche…", flush=True)
+        print("Hold the power button for 2 seconds, then release…", flush=True)
     end = time.monotonic() + 30
     while True:
         if test and not select.select([dev], [], [], max(0, end - time.monotonic()))[0]:
-            sys.exit("Aucun appui long détecté en 30 secondes.")
+            sys.exit("No long press detected in 30 seconds.")
         data = os.read(dev, EVENT.size * 64)
         if not any(t == 1 and c == KEY_POWER and v == 1 for _, _, t, c, v in EVENT.iter_unpack(data)):
             continue
