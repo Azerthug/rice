@@ -29,6 +29,7 @@ SCRIPTS = Path.home() / ".config/hypr/scripts"
 COLORS = Path.home() / ".local/state/rice/colors.sh"
 RUN = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
 STYLUS, ROTATE_LOCK = RUN / "rice-stylus", RUN / "rotate.lock"
+QUICK = Path.home() / ".config/hypr/quick/quick.py"   # the bar's quick panel (Wi-Fi, Bluetooth…)
 EDGE = 12            # thickness of the gesture areas, at the top and bottom
 SWIPE = 45           # distance to travel to trigger a gesture
 
@@ -177,7 +178,10 @@ class Panel:
             button("󰊓", "Fullscreen", self.then(lambda: dispatch(
                 'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })')), "Fullscreen"),
             button("󰹑", "Screenshot", self.then(self.capture), "Capture"),
-            button("󰂯", "Bluetooth", self.then(lambda: run(Path.home() / ".config/hypr/quick/quick.py", "bluetooth")), "Bluetooth"),
+            button("󰤨", "Wi-Fi", self.then(lambda: run(QUICK, "wifi")), "Wi-Fi"),
+            button("󰂯", "Bluetooth", self.then(lambda: run(QUICK, "bluetooth")), "Bluetooth"),
+            button("󰁹", "Battery", self.then(lambda: run(QUICK, "battery")), "Battery"),
+            button("󰂚", "Notifications", self.then(lambda: run(QUICK, "notifications")), "Notifications"),
             button("󰸉", "Wallpapers and themes", self.then(lambda: script("wallpaper-menu.sh")), "Wallpapers"),
             button("󰌾", "Lock", self.then(lambda: script("lock.sh")), "Lock"),
             button("󰌢", "Back to laptop mode", self.then(lambda: script("tablet.sh", "off")), "Laptop mode"),

@@ -30,6 +30,7 @@ COLORS = Path.home() / ".local/state/rice/colors.sh"
 STATE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice-quick"
 PAGES = ["sound", "brightness", "wifi", "bluetooth", "battery", "notifications"]
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+TABLET = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice-tablet"     # exists in tablet mode
 BATTERY = next(Path("/sys/class/power_supply").glob("BAT*"), None)
 OLD_NAMES = {"son": "sound", "lumiere": "brightness"}     # names used before the switch to English
 
@@ -390,6 +391,8 @@ class Wifi(Gtk.Box):
         box.add(entry)
         box.add(icon_button("󰁔", t("Connect"), go))
         GLib.idle_add(entry.grab_focus)
+        if TABLET.exists():                  # no keyboard in tablet mode: bring up the on-screen one
+            run(SCRIPTS / "osk.sh", "show")
         return box
 
     def refresh(self):
@@ -683,7 +686,12 @@ class Quick:
         Layer.init_for_window(w)
         Layer.set_namespace(w, "rice-quick")
         Layer.set_layer(w, Layer.Layer.OVERLAY)
-        for e in (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):
+        # Laptop: the whole screen is covered by an invisible area, a click outside closes the panel.
+        # Tablet: only the card, so the on-screen keyboard (below this layer) can be tapped; ✕ closes it.
+        tablet = TABLET.exists()
+        edges = (Layer.Edge.TOP, Layer.Edge.RIGHT) if tablet else \
+            (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT)
+        for e in edges:
             Layer.set_anchor(w, e, True)
         Layer.set_exclusive_zone(w, -1)
         Layer.set_keyboard_mode(w, Layer.KeyboardMode.ON_DEMAND)    # Escape, and the Wi-Fi password
@@ -696,7 +704,8 @@ class Quick:
         # the whole screen is an invisible area: clicking outside the panel closes it
         back = Gtk.EventBox()
         back.connect("button-release-event", lambda *_: Gtk.main_quit())
-        card = Gtk.EventBox(halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=44, margin_end=10)
+        card = Gtk.EventBox(halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=44,
+                            margin_end=10, margin_bottom=10 if tablet else 0, margin_start=10 if tablet else 0)
         card.connect("button-release-event", lambda *_: True)
         card.get_style_context().add_class("card")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin=16)
@@ -718,6 +727,12 @@ class Quick:
             tab.connect("clicked", lambda _, n=name: self.show(n))
             tabs.add(tab)
             self.tabs[name] = tab
+        if tablet:
+            close = Gtk.Button(label="󰅖")
+            close.get_style_context().add_class("tab")
+            close.set_tooltip_text(t("Close"))
+            close.connect("clicked", lambda _: Gtk.main_quit())
+            tabs.add(close)
         box.add(tabs)
         box.add(self.stack)
 
