@@ -57,6 +57,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd(scripts .. "/power-key.sh")            -- the power button goes through the settings below
     hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/osd/osd.py")   -- volume / brightness bubble
     hl.exec_cmd(scripts .. "/battery-watch.sh")        -- low battery warnings
+    hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/typeahead/typeahead.py")   -- type on an empty workspace = search
     hl.exec_cmd(scripts .. "/nightlight.sh watch")     -- warmer colors in the evening
     hl.exec_cmd("mako")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")  -- admin password windows

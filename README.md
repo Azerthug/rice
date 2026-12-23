@@ -155,6 +155,7 @@ The number keys use key codes: on an AZERTY keyboard, no need for <kbd>Shift</kb
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Capture: you select an area right away. A thin strip on the left edge of the screen unfolds on hover (or on tap): photo or video, area, window (click on it) or the whole screen. Photos are copied and saved in `~/Images`, videos in `~/Videos` (needs `wf-recorder`). During a video, the same shortcut stops it. Esc cancels |
 | <kbd>Print</kbd> | Capture an area, copied to the clipboard |
 | <kbd>Shift</kbd> + <kbd>Print</kbd> | Capture the whole screen into `~/Images` |
+| Type on an empty workspace | The launcher opens with what you typed already in the search (`hypr/typeahead/typeahead.py`; not in tablet mode) |
 | Volume, brightness, media keys | They work, even with the screen locked, and show a small bubble at the bottom of the screen (`hypr/osd/osd.py`) |
 
 The long press needs a small service, installed once. The script tests the button first, and installs nothing if it doesn't work:
@@ -419,6 +420,7 @@ dotfiles/
 │   ├── lib/                on-screen texts: t() and the French translations
 │   ├── quick/              the bar's quick panel: sound, brightness, Wi-Fi, Bluetooth
 │   ├── osd/                volume / brightness bubble
+│   ├── typeahead/          typing on an empty workspace opens the launcher
 │   ├── music/              the music player: bar pill, panel, visualizer
 │   ├── capture/            capture tool: area right away, hidden panel on the left (photo/video)
 │   ├── tablet/             tablet mode: interface, gestures, keyboard
