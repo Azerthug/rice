@@ -10,3 +10,6 @@ cmatrix() {
     command cmatrix "$@"
     [ -n "$bg" ] && printf '\e]104;0\e\\'
 }
+
+# SSH keys: the passphrase is asked once, then the agent keeps the key unlocked until logout
+[ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ] && export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"

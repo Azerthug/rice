@@ -47,12 +47,17 @@ rice_rotate(tablet and tonumber(read_state("rice-rotation") or "") or 0)
 hl.env("XCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
+-- SSH keys unlocked once per session (ssh-agent user service, enabled by install.sh)
+hl.env("SSH_AUTH_SOCK", run .. "/ssh-agent.socket")
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland", true)
 
 -- ── Autostart ──────────────────────────────────
 hl.on("hyprland.start", function()
     hl.exec_cmd(scripts .. "/waybar-autohide.sh")      -- also starts Waybar
     hl.exec_cmd(scripts .. "/power-key.sh")            -- the power button goes through the settings below
+    hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/osd/osd.py")   -- volume / brightness bubble
+    hl.exec_cmd(scripts .. "/battery-watch.sh")        -- low battery warnings
+    hl.exec_cmd(scripts .. "/nightlight.sh watch")     -- warmer colors in the evening
     hl.exec_cmd("mako")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")  -- admin password windows
     hl.exec_cmd("hypridle")
@@ -265,17 +270,21 @@ end
 hl.bind("XF86PowerOff", function() rice_power.press() end, { locked = true })
 
 -- ── Screenshots ────────────────────────────────
+hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd(scripts .. "/colorpick.sh"))     -- color picker
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(scripts .. "/screenshot.sh"))   -- area right away, options panel on the left
 hl.bind("Print",         hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd('grim ~/Images/capture-$(date +%F-%H%M%S).png'))
 
 -- ── Media keys ─────────────────────────────────
 local hold = { locked = true, repeating = true }
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), hold)
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), hold)
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+"), hold)
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), hold)
+-- osd.sh changes the value and shows the bubble (hypr/osd/osd.py)
+local osd = scripts .. "/osd.sh "
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd(osd .. "volume up"), hold)
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd(osd .. "volume down"), hold)
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd(osd .. "volume mute"), { locked = true })
+hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd(osd .. "mic mute"), { locked = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(osd .. "brightness up"), hold)
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(osd .. "brightness down"), hold)
 hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"), { locked = true })

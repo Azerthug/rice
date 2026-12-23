@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Quick panel for the bar: sound, brightness, Wi-Fi and Bluetooth, in the theme colors.
+"""Quick panel for the bar: sound, brightness and night light, Wi-Fi, Bluetooth, battery
+and notifications, in the theme colors.
 
-    quick.py sound | brightness | wifi | bluetooth
+    quick.py sound | brightness | wifi | bluetooth | battery | notifications
 
 Opened by clicking the matching Waybar icon. Clicking the same icon again, pressing
 Escape or clicking outside closes it. The full apps (pavucontrol,
@@ -27,7 +28,9 @@ from i18n import t  # noqa: E402  (on-screen texts, in the rice language)
 
 COLORS = Path.home() / ".local/state/rice/colors.sh"
 STATE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice-quick"
-PAGES = ["sound", "brightness", "wifi", "bluetooth"]
+PAGES = ["sound", "brightness", "wifi", "bluetooth", "battery", "notifications"]
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+BATTERY = next(Path("/sys/class/power_supply").glob("BAT*"), None)
 OLD_NAMES = {"son": "sound", "lumiere": "brightness"}     # names used before the switch to English
 
 
@@ -159,6 +162,13 @@ class Slider(Gtk.Box):
         self.busy = False
 
 
+def set_switch(sw, on):
+    """moves a switch without running its action"""
+    sw.busy = True
+    sw.set_active(on)
+    sw.busy = False
+
+
 def clear(box):
     for child in box.get_children():
         box.remove(child)
@@ -178,10 +188,44 @@ class Brightness(Gtk.Box):
                              lambda v: run("brightnessctl", "-q", "-c", "backlight", "set", f"{v:.0f}%"))
         self.add(self.slider)
 
+        # night light (scripts/nightlight.sh, with hyprsunset)
+        self.add(section(t("Night light")))
+        row, self.night = switch_row(t("Warmer colors"), False, self.set_night)
+        self.add(row)
+        row, self.auto = switch_row(t("Automatic in the evening"), False, self.set_auto)
+        self.add(row)
+        self.hint = label("", "subtle", "small", wrap=True, max_width_chars=40)
+        self.add(self.hint)
+
+    def set_night(self, on):
+        if not self.night.busy:
+            run(SCRIPTS / "nightlight.sh", "on" if on else "off")
+
+    def set_auto(self, on):
+        if not self.auto.busy:
+            run(SCRIPTS / "nightlight.sh", "auto", "on" if on else "off")
+            GLib.timeout_add(800, lambda: self.refresh() and False)
+
     def refresh(self):
         parts = read("brightnessctl", "-c", "backlight", "-m").split(",")
         if len(parts) > 3:
             self.slider.set_quietly(float(parts[3].rstrip("%")))
+        state = read(str(SCRIPTS / "nightlight.sh"), "status").split()
+        ok = len(state) == 2
+        for sw in (self.night, self.auto):
+            sw.set_sensitive(ok)
+        if ok:
+            set_switch(self.night, state[0] == "on")
+            set_switch(self.auto, state[1] == "auto")
+        conf = {}
+        try:
+            conf = dict(line.split("=", 1) for line in (Path.home() / ".config/rice/nightlight")
+                        .read_text().split() if "=" in line)
+        except OSError:
+            pass
+        self.hint.set_text(t("From {evening}:00 to {morning}:00", evening=conf.get("EVENING", "21"),
+                             morning=conf.get("MORNING", "7")) if ok
+                           else t("Install hyprsunset first: sudo pacman -S hyprsunset"))
 
 
 class Sound(Gtk.Box):
@@ -477,6 +521,161 @@ class Bluetooth(Gtk.Box):
         self.list.show_all()
 
 
+class Battery(Gtk.Box):
+    PROFILES = [("power-saver", "󰌪", "Power saver"), ("balanced", "󰗑", "Balanced"),
+                ("performance", "󱐋", "Performance")]
+
+    def __init__(self):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        head = Gtk.Box(spacing=12)
+        self.icon = label("󰁹", "big-icon")
+        head.add(self.icon)
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        self.pct = label("", "big")
+        self.state = label("", "subtle", "small")
+        text.add(self.pct)
+        text.add(self.state)
+        head.add(text)
+        self.add(head)
+
+        self.add(section(t("Power mode")))
+        modes = Gtk.Box(spacing=6, homogeneous=True)
+        self.modes = {}
+        for name, icon, text in self.PROFILES:
+            b = Gtk.Button()
+            b.get_style_context().add_class("mode")
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            inner.add(label(icon, "icon", xalign=0.5))
+            inner.add(label(t(text), "small", xalign=0.5))
+            b.add(inner)
+            b.connect("clicked", lambda _, n=name: self.set_profile(n))
+            modes.add(b)
+            self.modes[name] = b
+        self.add(modes)
+
+        self.add(section(t("Battery care")))
+        row, self.limit = switch_row(t("Stop charging at 80 %"), False, self.set_limit)
+        self.add(row)
+        self.limit_hint = label("", "subtle", "small", wrap=True, max_width_chars=40)
+        self.add(self.limit_hint)
+        self.health = label("", "subtle", "small")
+        self.add(self.health)
+
+    def set_profile(self, name):
+        run("powerprofilesctl", "set", name)
+        GLib.timeout_add(400, lambda: self.refresh() and False)
+
+    def threshold(self):
+        return BATTERY / "charge_control_end_threshold" if BATTERY else None
+
+    def set_limit(self, on):
+        if self.limit.busy:
+            return
+        value = "80" if on else "100"
+        try:
+            self.threshold().write_text(value)
+            conf = Path.home() / ".config/rice"
+            conf.mkdir(parents=True, exist_ok=True)
+            (conf / "charge-limit").write_text(value + "\n")     # applied again at each login
+        except (OSError, AttributeError):
+            set_switch(self.limit, not on)
+
+    def refresh(self):
+        def get(name, default=""):
+            try:
+                return (BATTERY / name).read_text().strip()
+            except (OSError, TypeError):
+                return default
+        pct = int(get("capacity", "0") or 0)
+        status = get("status")
+        icons = ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"]
+        self.icon.set_text("󰂄" if status == "Charging" else icons[min(4, pct // 21)])
+        self.pct.set_text(f"{pct} %")
+        device = next((d for d in read("upower", "-e").split() if BATTERY and d.endswith("battery_" + BATTERY.name)), "")
+        info = {}
+        for line in read("upower", "-i", device).splitlines() if device else []:
+            if ":" in line:
+                key, value = line.split(":", 1)
+                info[key.strip()] = value.strip()
+        when = info.get("time to full") if status == "Charging" else info.get("time to empty")
+        words = {"Charging": t("Charging"), "Discharging": t("On battery"), "Full": t("Full"),
+                 "Not charging": t("Plugged in, not charging")}
+        text = words.get(status, status)
+        if when:
+            text += " · " + (t("full in {time}", time=when) if status == "Charging" else t("{time} left", time=when))
+        self.state.set_text(text)
+
+        current = read("powerprofilesctl", "get")
+        available = read("powerprofilesctl", "list")
+        for name, b in self.modes.items():
+            mark(b, name == current)
+            b.set_sensitive(name in available)
+
+        full, design = get("charge_full") or get("energy_full"), get("charge_full_design") or get("energy_full_design")
+        health = f"{100 * int(full) / int(design):.0f} %" if full and design and int(design) else "?"
+        self.health.set_text(t("Battery health: {health} · {cycles} charge cycles", health=health,
+                               cycles=get("cycle_count", "?")))
+
+        path = self.threshold()
+        can = bool(path and path.exists() and os.access(path, os.W_OK))
+        self.limit.set_sensitive(can)
+        if can:
+            try:
+                set_switch(self.limit, int(path.read_text()) < 100)
+            except (OSError, ValueError):
+                pass
+            self.limit_hint.set_text(t("Keeping the battery below 80 % makes it last years longer, "
+                                       "if the laptop is often plugged in."))
+        else:
+            self.limit_hint.set_text(t("To use it, run once in a terminal: "
+                                       "sudo bash ~/dotfiles/hypr/power/charge-install.sh"))
+
+
+class Notifications(Gtk.Box):
+    def __init__(self):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        row, self.dnd = switch_row(t("Do not disturb"), False, self.set_dnd)
+        self.add(row)
+        self.add(label(t("Urgent warnings (battery…) still show up."), "subtle", "small"))
+        self.add(section(t("Recent")))
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll.set_min_content_height(80)
+        scroll.set_max_content_height(360)
+        scroll.set_propagate_natural_height(True)
+        self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        scroll.add(self.list)
+        self.add(scroll)
+        self.shown = None
+
+    def set_dnd(self, on):
+        if not self.dnd.busy:
+            run(SCRIPTS / "notifications.sh", "dnd")
+
+    def refresh(self):
+        set_switch(self.dnd, "do-not-disturb" in read("makoctl", "mode").split())
+        try:
+            items = json.loads(read("makoctl", "history", "-j") or "[]")
+        except ValueError:
+            items = []
+        key = [n.get("id") for n in items]
+        if key == self.shown:                 # nothing new: the list doesn't jump
+            return
+        self.shown = key
+        clear(self.list)
+        if not items:
+            self.list.add(label(t("No notifications"), "subtle"))
+        for n in items[:30]:
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            card.get_style_context().add_class("note")
+            card.add(label(n.get("app_name") or "", "subtle", "small", ellipsize=3, max_width_chars=40))
+            card.add(label(n.get("summary") or "", "title", ellipsize=3, max_width_chars=36))
+            body = re.sub(r"<[^>]+>", "", n.get("body") or "").strip()
+            if body:
+                card.add(label(body, "small", wrap=True, max_width_chars=40, lines=3, ellipsize=3))
+            self.list.add(card)
+        self.list.show_all()
+
+
 # ── Window ───────────────────────────────────────
 class Quick:
     def __init__(self, page):
@@ -503,13 +702,15 @@ class Quick:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin=16)
         box.set_size_request(380, -1)
 
-        self.pages = {"sound": Sound(), "brightness": Brightness(), "wifi": Wifi(), "bluetooth": Bluetooth()}
+        self.pages = {"sound": Sound(), "brightness": Brightness(), "wifi": Wifi(), "bluetooth": Bluetooth(),
+                      "battery": Battery(), "notifications": Notifications()}
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120,
                                vhomogeneous=False, hhomogeneous=True, interpolate_size=True)
         tabs = Gtk.Box(spacing=6, homogeneous=True)
         self.tabs = {}
         for name, icon, tip in (("sound", "󰕾", t("Sound")), ("brightness", "󰃠", t("Brightness")),
-                                ("wifi", "󰤨", "Wi-Fi"), ("bluetooth", "󰂯", "Bluetooth")):
+                                ("wifi", "󰤨", "Wi-Fi"), ("bluetooth", "󰂯", "Bluetooth"),
+                                ("battery", "󰁹", t("Battery")), ("notifications", "󰂚", t("Notifications"))):
             self.stack.add_named(self.pages[name], name)
             tab = Gtk.Button(label=icon)
             tab.get_style_context().add_class("tab")
@@ -538,18 +739,19 @@ class Quick:
         for n, tab in self.tabs.items():
             mark(tab, n == name)
         self.stack.set_visible_child_name(name)
-        self.more.set_visible(name != "brightness")
+        self.more.set_visible(name in ("sound", "wifi", "bluetooth"))
         self.pages[name].refresh()
 
     def tick(self):
-        if self.page in ("sound", "bluetooth"):    # the Wi-Fi list doesn't move under the mouse
+        if self.page in ("sound", "bluetooth", "battery", "notifications"):   # the Wi-Fi list doesn't move under the mouse
             page = self.pages[self.page]
             if not getattr(page, "scanner", None):
                 page.refresh()
         return True
 
     def full(self):
-        apps = {"sound": ["pavucontrol"], "brightness": None, "wifi": ["nm-connection-editor"],
+        apps = {"sound": ["pavucontrol"], "brightness": None, "battery": None, "notifications": None,
+                "wifi": ["nm-connection-editor"],
                 "bluetooth": ["blueman-manager"]}
         cmd = apps[self.page]
         if cmd:
@@ -570,7 +772,7 @@ window {{ background: transparent; }}
 button {{ background: alpha(#{surface}, 0.95); background-image: none; border: none; box-shadow: none;
           text-shadow: none; border-radius: 12px; padding: 6px 10px; outline: none; }}
 button:hover {{ background: #{overlay}; }}
-button.tab {{ min-height: 38px; }}
+button.tab {{ min-height: 38px; padding: 6px 4px; }}
 button.tab label {{ font-size: 19px; }}
 button.tab.on, button.row.on {{ background: alpha(#{accent}, 0.22); }}
 button.tab.on label {{ color: #{accent}; }}
@@ -581,6 +783,12 @@ button.round.on {{ background: #{accent}; }}
 button.round.on label {{ color: #{base}; }}
 .muted button.round label {{ color: #{love}; }}
 .muted scale highlight {{ background: #{muted}; }}
+button.mode {{ padding: 8px 4px; }}
+button.mode.on {{ background: alpha(#{accent}, 0.22); }}
+button.mode.on label {{ color: #{accent}; }}
+.big {{ font-size: 22px; font-weight: bold; }}
+.big-icon {{ font-size: 34px; color: #{accent}; }}
+.note {{ background: alpha(#{surface}, 0.95); border-radius: 12px; padding: 8px 12px; }}
 button.link {{ background: transparent; }}
 button.link label {{ color: #{subtle}; font-size: 12px; }}
 button.link:hover label {{ color: #{accent}; }}

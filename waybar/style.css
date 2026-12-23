@@ -25,6 +25,7 @@ window#waybar {
 #network,
 #bluetooth,
 #battery,
+#custom-notifications,
 #tray,
 #custom-power {
     background: alpha(@surface, 0.92);
@@ -51,6 +52,8 @@ window#waybar {
 #battery.warning  { color: @gold; }
 #battery.critical { color: @love; }
 #custom-osk { color: @subtle; padding: 0 14px; }
+#custom-notifications     { color: @subtle; padding: 0 14px; }
+#custom-notifications.dnd { color: @love; }
 #custom-power { color: @love; padding: 0 14px; }
 
 tooltip {

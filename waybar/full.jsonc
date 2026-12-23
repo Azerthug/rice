@@ -17,7 +17,7 @@
     "include": ["~/.local/state/rice/waybar-texts.json"],
 
     "modules-center": ["custom/music", "clock"],
-    "modules-right": ["custom/osk", "pulseaudio", "backlight", "network", "bluetooth", "battery", "tray", "custom/power"],
+    "modules-right": ["custom/osk", "pulseaudio", "backlight", "network", "bluetooth", "battery", "custom/notifications", "tray", "custom/power"],
 
     // What is playing (hidden when nothing is): click = player panel, right = play/pause, middle = next
     "custom/music": {
@@ -76,7 +76,18 @@
         "states": { "warning": 25, "critical": 12 },
         "format": "{icon} {capacity}%",
         "format-charging": "󰂄 {capacity}%",
-        "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"]
+        "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"],
+        "on-click": "~/.config/hypr/quick/quick.py battery"
+    },
+
+    // Bell: click = recent notifications, right click = do not disturb
+    "custom/notifications": {
+        "exec": "~/.config/hypr/scripts/notifications.sh status",
+        "return-type": "json",
+        "interval": 30,
+        "signal": 9,
+        "on-click": "~/.config/hypr/quick/quick.py notifications",
+        "on-click-right": "~/.config/hypr/scripts/notifications.sh dnd"
     },
 
     "tray": { "icon-size": 16, "spacing": 8 },

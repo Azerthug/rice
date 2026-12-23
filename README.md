@@ -103,6 +103,7 @@ Log out, then pick **Hyprland** in GDM. The Zen browser (Flatpak `app.zen_browse
 | <kbd>SUPER</kbd> + <kbd>S</kbd> | LocalSend: send files to your phone or another PC |
 | <kbd>SUPER</kbd> + <kbd>W</kbd> | Wallpapers and themes |
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> | Clipboard history |
+| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | Color picker: click anywhere, the color code (`#ffbddb`) is copied |
 | <kbd>SUPER</kbd> + <kbd>L</kbd> | Lock |
 | <kbd>SUPER</kbd> + <kbd>Esc</kbd> | Power menu |
 
@@ -154,7 +155,7 @@ The number keys use key codes: on an AZERTY keyboard, no need for <kbd>Shift</kb
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Capture: you select an area right away. A thin strip on the left edge of the screen unfolds on hover (or on tap): photo or video, area, window (click on it) or the whole screen. Photos are copied and saved in `~/Images`, videos in `~/Videos` (needs `wf-recorder`). During a video, the same shortcut stops it. Esc cancels |
 | <kbd>Print</kbd> | Capture an area, copied to the clipboard |
 | <kbd>Shift</kbd> + <kbd>Print</kbd> | Capture the whole screen into `~/Images` |
-| Volume, brightness, media keys | They work, even with the screen locked |
+| Volume, brightness, media keys | They work, even with the screen locked, and show a small bubble at the bottom of the screen (`hypr/osd/osd.py`) |
 
 The long press needs a small service, installed once. The script tests the button first, and installs nothing if it doesn't work:
 
@@ -172,7 +173,7 @@ Hidden by default, it takes **no space** on screen.
 - **Touching the top edge** with the mouse, or opening the launcher, shows the whole bar. It stays while the mouse is on it.
 - <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> keeps it shown.
 
-**Quick panel** (`hypr/quick/quick.py`): a click on sound, brightness, Wi-Fi or Bluetooth opens a panel in the theme colors, on the right tab. Clicking again, clicking outside or <kbd>Esc</kbd> closes it.
+**Quick panel** (`hypr/quick/quick.py`): a click on sound, brightness, Wi-Fi, Bluetooth, the battery or the bell opens a panel in the theme colors, on the right tab. Clicking again, clicking outside or <kbd>Esc</kbd> closes it.
 
 | Tab | What it does |
 |---|---|
@@ -180,6 +181,16 @@ Hidden by default, it takes **no space** on screen.
 | 󰃠 Brightness | Slider (never below 3 %, so the screen never goes black); scrolling on the icon still works |
 | 󰤨 Wi-Fi | On/off, networks around (2.4 or 5 GHz band), one-click connection; the password is asked for in the panel |
 | 󰂯 Bluetooth | On/off, connect or disconnect, battery, search and pairing of new devices |
+| 󰁹 Battery | Charge and time left, power mode (saver / balanced / performance), battery health, **charge limit at 80 %** |
+| 󰂚 Notifications | The 30 latest notifications, and **do not disturb** (urgent warnings still show) |
+
+The brightness tab also has the **night light** (`scripts/nightlight.sh`, with hyprsunset): warmer colors right now, or automatically from 21:00 to 7:00. Hours and warmth: `~/.config/rice/nightlight` (`EVENING=21 MORNING=7 TEMP=4000`; 6500 = neutral, lower = warmer). A manual choice stays until the next scheduled change.
+
+The **charge limit** needs a one-time step with sudo (Linux's charge driver refuses to load on Framework laptops unless asked): `sudo bash ~/dotfiles/hypr/power/charge-install.sh` (`remove` at the end to undo).
+
+**Battery warnings** (`scripts/battery-watch.sh`), since the bar is hidden: a short note when you plug in or unplug, "battery low" at 15 %, and an urgent warning at 5 % that stays until you plug in.
+
+On the **lock screen**, what is playing shows at the bottom (only while it plays).
 
 "Full settings", at the bottom of the panel, opens the classic app; per-app volume is there (pavucontrol). Right-click on the icon: pavucontrol (sound), nm-connection-editor (Wi-Fi), on/off (Bluetooth); middle-click on Bluetooth: blueman.
 
@@ -406,6 +417,7 @@ dotfiles/
 │   ├── scripts/            bar, theme, wallpapers, tablet, Bluetooth, language…
 │   ├── lib/                on-screen texts: t() and the French translations
 │   ├── quick/              the bar's quick panel: sound, brightness, Wi-Fi, Bluetooth
+│   ├── osd/                volume / brightness bubble
 │   ├── music/              the music player: bar pill, panel, visualizer
 │   ├── capture/            capture tool: area right away, hidden panel on the left (photo/video)
 │   ├── tablet/             tablet mode: interface, gestures, keyboard

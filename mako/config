@@ -7,9 +7,18 @@ width=340
 default-timeout=6000
 anchor=top-right
 layer=overlay
+max-history=30
 
 # Theme colors (written by theme.sh)
 include=~/.local/state/rice/mako
 
 [urgency=critical]
 default-timeout=0
+
+# "Do not disturb" (quick panel, or right-click on the bell): notifications go straight
+# to the history, except urgent ones (battery almost empty…)
+[mode=do-not-disturb]
+invisible=1
+
+[mode=do-not-disturb urgency=critical]
+invisible=0

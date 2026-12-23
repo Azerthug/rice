@@ -12,7 +12,7 @@ PACKAGES=(
     pipewire wireplumber pavucontrol
     network-manager-applet iio-sensor-proxy power-profiles-daemon
     ttf-jetbrains-mono-nerd jq gcc socat libnotify wayland-protocols
-    matugen imagemagick ffmpeg intel-media-driver
+    matugen imagemagick ffmpeg intel-media-driver hyprsunset hyprpicker
     xdg-desktop-portal-hyprland hyprpolkitagent
     squeekboard python-gobject gtk3 gtk-layer-shell
     bluez bluez-utils blueman nautilus
@@ -83,6 +83,9 @@ Categories=Settings;
 Keywords=langue;language;english;français;french;
 DESKTOP
 
+# SSH agent: a key's passphrase is typed once per session (see kitty/rice.bash)
+systemctl --user enable --now ssh-agent.socket
+
 # Tablet mode stylus button usable with a finger
 sudo bash "$SRC/hypr/tablet/tactile-install.sh"
 
@@ -100,6 +103,7 @@ To do by hand:
   • Wallpapers: bash hypr/wallpapers/build.sh, hypr/axolotl/build.sh, hypr/goldfish/build.sh
     and hypr/skipped/build.sh
   • Long press on the power button = shut down: sudo bash hypr/power/install.sh
+  • 80 % charge limit (Battery tab of the quick panel): sudo bash hypr/power/charge-install.sh
   • Play your Xbox remotely (optional): bash hypr/xbox/install.sh
   • File sharing (SUPER + S): flatpak install flathub org.localsend.localsend_app
   • GNOME shortcut to go back to Hyprland: Settings → Keyboard → Custom
