@@ -74,7 +74,9 @@ def on_decide(view, decision, kind):
 
 def on_permission(view, request):
     # Micro (exercices de prononciation) : seulement pour le site lui-même
-    if isinstance(request, WebKit.UserMediaPermissionRequest) and same_site(view.get_uri() or ""):
+    # Notifications (messages WhatsApp…) : seulement pour le site lui-même
+    if isinstance(request, (WebKit.UserMediaPermissionRequest, WebKit.NotificationPermissionRequest)) \
+            and same_site(view.get_uri() or ""):
         request.allow()
     else:
         request.deny()

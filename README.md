@@ -350,6 +350,10 @@ Un site dans sa propre fenêtre, avec son icône dans le lanceur. La connexion e
 
 Pour lancer une appli sans bloqueur : `RICE_NO_ADBLOCK=1 ~/dotfiles/webapps/webapp.py NOM ADRESSE`.
 
+**Notifications** : un site peut afficher des notifications (messages WhatsApp…) s'il les demande pour lui-même ; elles passent par mako comme les autres.
+
+Installées ici : Duolingo, YouTube, TikTok, Chess.com, WhatsApp (`add.sh whatsapp https://web.whatsapp.com WhatsApp https://web.whatsapp.com/apple-touch-icon.png`).
+
 Si un site refuse le navigateur (Outlook en ligne affiche « OwaBasicUnsupportedException ») : `RICE_WEBAPP_UA=safari`, à ajouter devant la commande (dans la ligne `Exec=env RICE_WEBAPP_UA=safari …` du fichier `.desktop` de l'appli). L'appli se présente alors comme Safari sur Mac, qui utilise le même moteur.
 
 Dans la fenêtre : <kbd>Ctrl</kbd> + <kbd>R</kbd> recharge, <kbd>Alt</kbd> + <kbd>←</kbd> revient en arrière. Le micro est autorisé pour le site lui-même (exercices de prononciation).
