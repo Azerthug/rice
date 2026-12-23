@@ -354,7 +354,7 @@ To run an app without the blocker: `RICE_NO_ADBLOCK=1 ~/dotfiles/webapps/webapp.
 
 **Notifications**: a site can show notifications (WhatsApp messages…) if it asks for them for itself; they go through mako like the others.
 
-Installed here: Duolingo, YouTube, TikTok, Chess.com, WhatsApp (`add.sh whatsapp https://web.whatsapp.com WhatsApp https://web.whatsapp.com/apple-touch-icon.png`).
+Installed here: Duolingo, YouTube, TikTok, Chess.com, Instagram, WhatsApp (`add.sh whatsapp https://web.whatsapp.com WhatsApp https://web.whatsapp.com/apple-touch-icon.png`).
 
 If a site rejects the browser (Outlook on the web shows "OwaBasicUnsupportedException"): add `RICE_WEBAPP_UA=safari` in front of the command (in the `Exec=env RICE_WEBAPP_UA=safari …` line of the app's `.desktop` file). The app then introduces itself as Safari on Mac, which uses the same engine.
 
