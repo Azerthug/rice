@@ -183,6 +183,14 @@ Hidden by default, it takes **no space** on screen.
 
 "Full settings", at the bottom of the panel, opens the classic app; per-app volume is there (pavucontrol). Right-click on the icon: pavucontrol (sound), nm-connection-editor (Wi-Fi), on/off (Bluetooth); middle-click on Bluetooth: blueman.
 
+### 🎵 The music player
+
+When something plays (Deezer, a YouTube video in Zen or a web app, mpv…), a pill shows the title and the artist next to the clock. Left-click opens the **player** under the clock; right-click is play/pause, middle-click skips to the next track.
+
+The player shows the cover, the title, the progress (when the app gives it: Deezer doesn't), and the controls. With several apps playing, chips at the top switch between them. Keys: <kbd>Space</kbd> play/pause, <kbd>←</kbd>/<kbd>→</kbd> previous/next, <kbd>Esc</kbd> closes.
+
+Under the cover, a **visualizer** listens to what the speakers play and draws its bars with the letters of the song title, while a small axolotl surfs on them and flaps its gills on the bass 🦎. It only listens while the panel is open. Everything is in `hypr/music/`: `bar.py` for the pill, `music.py` for the panel (bar count and size: `COLS, ROWS` at the top of the `Visualizer` class; the axolotl's faces: `draw_axolotl`).
+
 ---
 
 ## 📱 Tablet mode
@@ -398,6 +406,7 @@ dotfiles/
 │   ├── scripts/            bar, theme, wallpapers, tablet, Bluetooth, language…
 │   ├── lib/                on-screen texts: t() and the French translations
 │   ├── quick/              the bar's quick panel: sound, brightness, Wi-Fi, Bluetooth
+│   ├── music/              the music player: bar pill, panel, visualizer
 │   ├── capture/            capture tool: area right away, hidden panel on the left (photo/video)
 │   ├── tablet/             tablet mode: interface, gestures, keyboard
 │   ├── transition/         the bubble between two wallpapers (C + OpenGL)

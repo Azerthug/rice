@@ -112,5 +112,6 @@
   "Stylus mode (turns touch off)": "Mode stylet (coupe le tactile)",
   "Close the window": "Fermer la fenêtre",
   "Quick panel": "Panneau rapide",
-  "Keyboard": "Clavier"
+  "Keyboard": "Clavier",
+  "Click: player · right click: play/pause · middle click: next": "Clic : lecteur · clic droit : lecture/pause · clic molette : suivant"
 }

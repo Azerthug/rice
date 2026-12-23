@@ -8,7 +8,7 @@ CFG="$HOME/.config"
 PACKAGES=(
     hyprland hyprlock hypridle hyprpaper
     waybar mako fuzzel kitty rofi
-    brightnessctl playerctl wl-clipboard cliphist grim slurp wf-recorder
+    brightnessctl playerctl libpulse wl-clipboard cliphist grim slurp wf-recorder
     pipewire wireplumber pavucontrol
     network-manager-applet iio-sensor-proxy power-profiles-daemon
     ttf-jetbrains-mono-nerd jq gcc socat libnotify wayland-protocols

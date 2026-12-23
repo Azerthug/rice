@@ -17,6 +17,7 @@ window#waybar {
 /* Blocks: each group of modules is a "pill" */
 #custom-wsgrid,
 #window,
+#custom-music,
 #clock,
 #custom-osk,
 #pulseaudio,
@@ -39,6 +40,8 @@ window#waybar {
 
 #window   { color: @subtle; }
 #clock    { color: @text; font-weight: bold; }
+#custom-music         { color: @accent2; }
+#custom-music.paused  { color: @muted; }
 #pulseaudio { color: @accent; }
 #backlight  { color: @gold; }
 #network    { color: @accent2; }

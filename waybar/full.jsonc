@@ -16,8 +16,18 @@
     // translated texts (muted, Bluetooth, keyboard, power), written by hypr/scripts/language.sh
     "include": ["~/.local/state/rice/waybar-texts.json"],
 
-    "modules-center": ["clock"],
+    "modules-center": ["custom/music", "clock"],
     "modules-right": ["custom/osk", "pulseaudio", "backlight", "network", "bluetooth", "battery", "tray", "custom/power"],
+
+    // What is playing (hidden when nothing is): click = player panel, right = play/pause, middle = next
+    "custom/music": {
+        "exec": "~/.config/hypr/music/bar.py",
+        "return-type": "json",
+        "escape": false,
+        "on-click": "~/.config/hypr/music/music.py",
+        "on-click-right": "playerctl play-pause",
+        "on-click-middle": "playerctl next"
+    },
 
     "clock": {
         "format": "{:%H:%M}",
