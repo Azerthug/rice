@@ -56,7 +56,7 @@ def dispatch(lua):
 
 
 def apps():
-    run("fuzzel", "--line-height=52", "--width=40", "--lines=8")
+    script("launcher.sh")          # the same launcher as SUPER + Space, adapted to tablet mode
 
 
 def leave_fullscreen():

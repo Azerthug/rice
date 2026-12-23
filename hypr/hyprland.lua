@@ -4,7 +4,7 @@
 -- ───────────────────────────────────────────────
 
 local terminal = "kitty"
-local menu     = "rofi -show drun -theme ~/.config/rofi/launcher.rasi"
+local menu     = "~/.config/hypr/scripts/launcher.sh"   -- rofi; at the top of the screen in tablet mode
 local files    = "nautilus"
 local browser  = "flatpak run app.zen_browser.zen"
 local scripts  = "~/.config/hypr/scripts"

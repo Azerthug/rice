@@ -218,6 +218,7 @@ It turns on by itself when the screen is folded back, and off when it is unfolde
 - **Rotation**: the screen, touch and stylus rotate together. Rotation can be locked from the panel.
 - **Stylus**: the stylus icon turns touch off so your palm doesn't get in the way. Tap it with the stylus to turn touch back on, or with a short finger tap after running `sudo bash ~/dotfiles/hypr/tablet/tactile-install.sh` once.
 - **Keyboard**: island-style keys, laid **over** the windows without squashing them. It also works on the lock screen.
+- **Launcher** (Apps button, or SUPER + Space): opens at the top of the screen with big rows, and the keyboard opens below it to search (`hypr/scripts/launcher.sh`).
 - **Notes**: if `rnote` or `xournalpp` is installed, a Notes button shows up.
 
 ---
