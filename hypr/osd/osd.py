@@ -64,7 +64,7 @@ class Osd:
         Layer.set_namespace(w, "rice-osd")
         Layer.set_layer(w, Layer.Layer.OVERLAY)
         Layer.set_anchor(w, Layer.Edge.BOTTOM, True)
-        Layer.set_margin(w, Layer.Edge.BOTTOM, 90)
+        Layer.set_margin(w, Layer.Edge.BOTTOM, 30)
         Layer.set_keyboard_mode(w, Layer.KeyboardMode.NONE)
         w.set_app_paintable(True)
         visual = w.get_screen().get_rgba_visual()

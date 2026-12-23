@@ -26,7 +26,6 @@ window#waybar {
 #bluetooth,
 #battery,
 #custom-notifications,
-#tray,
 #custom-power {
     background: alpha(@surface, 0.92);
     padding: 0 12px;
