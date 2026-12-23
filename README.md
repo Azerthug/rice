@@ -137,6 +137,7 @@ The workspaces form a **3 × 3 grid**:
 | <kbd>SUPER</kbd> twice | Overview of the 9 workspaces (click, or arrows + Enter to pick, Esc to close) |
 | <kbd>SUPER</kbd> + scroll wheel | Next / previous workspace |
 | 3 fingers on the touchpad | Switch workspace |
+| Touchpad right click | Press the bottom-right corner, or tap with two fingers |
 
 The number keys use key codes: on an AZERTY keyboard, no need for <kbd>Shift</kbd>.
 

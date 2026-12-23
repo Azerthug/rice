@@ -103,7 +103,9 @@ hl.config({
             natural_scroll = true,
             tap_to_click = true,
             disable_while_typing = true,
-            clickfinger_behavior = true,
+            -- false: pressing the bottom-right corner = right click (bottom middle = middle click).
+            -- A two-finger tap is a right click too (tap_to_click).
+            clickfinger_behavior = false,
         },
     },
 })
