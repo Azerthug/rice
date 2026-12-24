@@ -38,8 +38,18 @@ TICK="${TICK:-0.15}"           # how often to check (seconds)
 
 declare -A pid shown asserted
 
+# Plugin so that only the islands catch the mouse (waybar/islands.c), compiled when it changed
+ISLANDS_SRC="$HOME/.config/waybar/islands.c"
+ISLANDS="$HOME/.local/state/rice/bin/waybar-islands.so"
+if [ "$(readlink -f "$ISLANDS_SRC")" -nt "$ISLANDS" ]; then
+    mkdir -p "${ISLANDS%/*}"
+    cc -shared -fPIC -O2 -Wall -o "$ISLANDS.tmp" "$ISLANDS_SRC" $(pkg-config --cflags --libs gtk+-3.0) \
+        && mv "$ISLANDS.tmp" "$ISLANDS"
+fi
+
 launch() {
-    waybar -c "$HOME/.config/waybar/$1.jsonc" 9>&- >/dev/null 2>&1 &
+    GTK_MODULES="$( [ -f "$ISLANDS" ] && echo "$ISLANDS" )" \
+        waybar -c "$HOME/.config/waybar/$1.jsonc" 9>&- >/dev/null 2>&1 &
     pid[$1]=$!
     shown[$1]=0
     asserted[$1]=0

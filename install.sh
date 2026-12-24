@@ -11,7 +11,7 @@ PACKAGES=(
     brightnessctl playerctl libpulse wl-clipboard cliphist grim slurp wf-recorder
     pipewire wireplumber pavucontrol
     network-manager-applet iio-sensor-proxy power-profiles-daemon
-    ttf-jetbrains-mono-nerd jq gcc socat libnotify wayland-protocols
+    ttf-jetbrains-mono-nerd jq gcc pkgconf gtk3 socat libnotify wayland-protocols
     matugen imagemagick ffmpeg intel-media-driver hyprsunset hyprpicker
     xdg-desktop-portal-hyprland hyprpolkitagent
     squeekboard python-gobject gtk3 gtk-layer-shell

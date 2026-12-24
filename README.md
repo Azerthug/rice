@@ -173,6 +173,7 @@ Hidden by default, it takes **no space** on screen.
 - **Switching workspace** shows the grid and the window name for a moment.
 - **Touching the top edge** with the mouse, or opening the launcher, shows the whole bar. It stays while the mouse is on it.
 - <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> keeps it shown.
+- **Only the islands catch the mouse**: a click in the gaps between them reaches the window below. Waybar's window is as wide as the screen, so a small GTK plugin (`waybar/islands.c`, compiled by `waybar-autohide.sh` when it changes) limits its clickable area to the islands.
 
 **Quick panel** (`hypr/quick/quick.py`): a click on sound, brightness, Wi-Fi, Bluetooth, the battery or the bell opens a panel in the theme colors, on the right tab. Clicking again, clicking outside or <kbd>Esc</kbd> closes it.
 
@@ -433,7 +434,7 @@ dotfiles/
 │   ├── axolotl/            the AXOLOTLS animated wallpaper
 │   ├── goldfish/           local render of GOLDFISH
 │   └── skipped/            local render of SKIPPED A BEAT
-├── waybar/                 the two bars and their style
+├── waybar/                 the two bars, their style, and islands.c (click-through gaps)
 ├── webapps/                websites as apps (Duolingo…)
 ├── thunderbird/            Thunderbird's style (mail)
 ├── zen/                    the Zen browser's style
