@@ -27,6 +27,12 @@ cat > "$RULE" <<'EOF'
 SUBSYSTEM=="power_supply", KERNEL=="BAT*", ACTION=="add", RUN+="/bin/sh -c 'for f in /sys%p/charge_control_start_threshold /sys%p/charge_control_end_threshold; do [ -e $f ] && chgrp wheel $f && chmod g+w $f; done'"
 EOF
 udevadm control --reload
+# Kernel updated since the last boot: its modules are gone until a restart (Arch deletes the
+# old ones). The settings above are written; the restart loads the driver with them.
+if [ ! -d "/lib/modules/$(uname -r)" ]; then
+    echo "Installed. The kernel was updated since the last boot: restart to finish."
+    exit 0
+fi
 modprobe -r cros_charge_control 2>/dev/null || true
 modprobe cros_charge_control
 udevadm trigger --action=add --subsystem-match=power_supply --settle

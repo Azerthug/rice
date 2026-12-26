@@ -86,6 +86,9 @@ done
 true
 
 title "$(t "System")"
+if [ ! -d "/lib/modules/$(uname -r)" ]; then
+    note "$(t "the kernel was updated: restart soon")" "$(t "until then, new USB devices or drivers may not load")"
+fi
 use="$(df --output=pcent / | tail -1 | tr -dc 0-9)"
 if [ "$use" -lt 85 ]; then pass "$(t "disk:") $use %"
 else note "$(t "disk:") $use %" "$(t "almost full: sudo paccache -rk1 frees the package cache")"; fi

@@ -193,5 +193,7 @@
   "closing the lid locks (no suspend)": "fermer l'écran verrouille (sans veille)",
   "closing the lid still suspends": "fermer l'écran met encore en veille",
   "see the README, \"Closing the lid\"": "voir le README, « Closing the lid »",
-  "theme colors": "couleurs du thème"
+  "theme colors": "couleurs du thème",
+  "the kernel was updated: restart soon": "le noyau a été mis à jour : redémarre bientôt",
+  "until then, new USB devices or drivers may not load": "d'ici là, un nouvel appareil USB ou pilote peut ne pas se charger"
 }
