@@ -5,11 +5,16 @@
 #   • workspace change: the grid and the window name, for a short moment (mini.jsonc)
 #   • cursor at the top edge, or launcher open: the whole bar (mini.jsonc + full.jsonc)
 #
+# Event-driven: it sleeps while nothing happens. Hyprland's events (workspace, launcher or
+# panel opened) and top-edge.py (an invisible 1-pixel strip at the top: "the mouse is here")
+# wake it up; the cursor is only followed while the whole bar is shown.
+#
 # Usage:
 #   waybar-autohide.sh        starts the bars and the watcher (started by Hyprland)
 #   waybar-autohide.sh pin    pins / unpins the whole bar
+#   AUTOHIDE_LOG=file waybar-autohide.sh    also writes each show / hide in that file
 #
-# Needs: socat. The Waybar configs use "on-sigusr1": "show", "on-sigusr2": "hide".
+# Needs: socat, python-gobject, gtk-layer-shell. The Waybar configs use "on-sigusr1": "show", "on-sigusr2": "hide".
 . "$(dirname "$(readlink -f "$0")")/../lib/i18n.sh"
 
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
@@ -30,11 +35,11 @@ fi
 exec 9>"$RUN/waybar-autohide.lock"
 flock -n 9 || exit 0
 
-EDGE="${EDGE:-1}"              # the cursor must be at y <= EDGE to show the bar
 ZONE="${ZONE:-56}"             # while y <= ZONE, it stays (height + margin)
 GRACE_MS="${GRACE_MS:-600}"    # delay before hiding when the cursor moves away
 REVEAL_MS="${REVEAL_MS:-1500}" # how long the grid shows after a workspace change
-TICK="${TICK:-0.15}"           # how often to check (seconds)
+TICK="${TICK:-0.15}"           # while the whole bar is shown: how often to check the cursor (seconds)
+IDLE="${IDLE:-10}"             # nothing happening: wakes up anyway every IDLE s (bars still alive?)
 
 declare -A pid shown asserted
 
@@ -64,63 +69,90 @@ ready() {
     return 1
 }
 
-# Shows (1) or hides (0) a bar; the order is repeated every 3 s to be safe
+# Shows (1) or hides (0) a bar; the order is repeated every 30 s to be safe
 set_bar() {
     kill -0 "${pid[$1]}" 2>/dev/null || { sleep 1; launch "$1"; }
-    [ "$2" != "${shown[$1]}" ] || [ $(( now - asserted[$1] )) -gt 3000 ] || return
+    [ "$2" != "${shown[$1]}" ] || [ $(( now - asserted[$1] )) -gt 30000 ] || return
     ready "$1" || return
     if [ "$2" = 1 ]; then kill -USR1 "${pid[$1]}"; else kill -USR2 "${pid[$1]}"; fi
+    [ -n "${AUTOHIDE_LOG:-}" ] && echo "$now $1 $2" >> "$AUTOHIDE_LOG"   # debugging: who is shown when
     shown[$1]=$2
     asserted[$1]=$now
 }
 
 "$(dirname "$(readlink -f "$0")")/language.sh" apply      # translated bar texts
-# A panel opened from the bar (quick panel, music player) is open: the bar stays
-panel_open() {
-    local f pid
-    for f in "$RUN/rice-quick" "$RUN/rice-music"; do
-        pid="$(cut -d' ' -f1 "$f" 2>/dev/null)"           # the file is "PID [page]", no newline
-        [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && return 0
-    done
-    return 1
-}
+# Layers that keep the whole bar shown while they are open: the launchers (rofi, fuzzel)
+# and the panels opened from the bar. Hyprland announces them (openlayer / closelayer).
+KEEP='^(rofi|launcher|rice-quick|rice-music)$'
+declare -A open_layers
 
 launch mini
 launch full
-exec {events}< <(exec 9>&-; exec socat -U - "UNIX-CONNECT:$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock")
-socat_pid=$!
-trap 'kill "${pid[@]}" "$socat_pid" 2>/dev/null' EXIT
+# One stream of events: Hyprland's, plus "edge>>enter" from top-edge.py (mouse at the top)
+exec {events}< <(
+    exec 9>&-
+    trap 'kill $(jobs -p) 2>/dev/null' EXIT
+    trap 'exit 0' TERM
+    socat -U - "UNIX-CONNECT:$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock" &
+    "$(dirname "$(readlink -f "$0")")/top-edge.py" &
+    wait -n                            # one of them stopped: stop the stream (and so this script)
+)
+events_pid=$!
+trap 'kill "${pid[@]}" "$events_pid" 2>/dev/null' EXIT
 trap 'exit 0' TERM INT
 
 full=0
 hide_at=0
 reveal_until=0
 
+seconds() { printf '%d.%03d' $(( $1 / 1000 )) $(( $1 % 1000 )); }
+
 while true; do
-    # Waits for a Hyprland event, at most TICK seconds, then reads the ones that follow
+    # How long to sleep: while the whole bar is shown, TICK (to see the cursor leave);
+    # during the short reveal after a workspace change, until its end; otherwise IDLE.
+    t="${EPOCHREALTIME/[.,]/}"
+    now=$(( t / 1000 ))
+    if [ $full = 1 ] && [ ! -e "$PIN" ]; then
+        wait_for="$TICK"
+    elif [ "$now" -lt "$reveal_until" ]; then
+        wait_for="$(seconds $(( reveal_until - now + 5 )))"
+    else
+        wait_for="$IDLE"
+    fi
+
+    # Waits for an event (at most wait_for seconds), then reads the ones that follow
     moved=0
-    wait_for="$TICK"
+    edge=0
     while true; do
         read -r -t "$wait_for" -u "$events" line
         rc=$?
         [ $rc -eq 0 ] || break
-        case "$line" in "workspacev2>>"*) moved=1 ;; esac
+        case "$line" in
+            "workspacev2>>"*) moved=1 ;;
+            "edge>>enter") edge=1 ;;
+            "openlayer>>"*)  ns="${line#openlayer>>}"; [[ $ns =~ $KEEP ]] && open_layers[$ns]=1 ;;
+            "closelayer>>"*) ns="${line#closelayer>>}"; [[ $ns =~ $KEEP ]] && unset "open_layers[$ns]" ;;
+        esac
         wait_for=0.005
     done
-    [ $rc -gt 128 ] || exit 0          # Hyprland has stopped
+    [ $rc -gt 128 ] || exit 0          # the stream ended: Hyprland (or the sensor) stopped
 
     t="${EPOCHREALTIME/[.,]/}"
     now=$(( t / 1000 ))
     [ $moved = 1 ] && reveal_until=$(( now + REVEAL_MS ))
 
-    pos="$(hyprctl cursorpos 2>/dev/null)"      # "x, y"
-    y="${pos##*, }"
-    y="${y%%.*}"
-    case "$y" in ''|*[!0-9-]*) y=9999 ;; esac
+    # The cursor position is only asked while the whole bar is shown
+    y=9999
+    if [ $full = 1 ]; then
+        pos="$(hyprctl cursorpos 2>/dev/null)"      # "x, y"
+        y="${pos##*, }"
+        y="${y%%.*}"
+        case "$y" in ''|*[!0-9-]*) y=9999 ;; esac
+    fi
 
     if [ -e "$PIN" ]; then
         full=1
-    elif [ "$y" -le "$EDGE" ] || { [ $full = 1 ] && [ "$y" -le "$ZONE" ]; } || pidof -q fuzzel rofi || panel_open; then
+    elif [ $edge = 1 ] || { [ $full = 1 ] && [ "$y" -le "$ZONE" ]; } || [ ${#open_layers[@]} -gt 0 ]; then
         full=1; hide_at=$(( now + GRACE_MS ))
     elif [ "$now" -ge "$hide_at" ]; then
         full=0

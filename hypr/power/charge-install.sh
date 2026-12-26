@@ -20,14 +20,16 @@ if [ "${1:-}" = remove ]; then
 fi
 
 echo "options cros_charge_control probe_with_fwk_charge_control=1" > "$CONF"
-# The wheel group (the admin users) may change the limit, like the panel does
+# The wheel group (the admin users) may change the limit, like the panel does.
+# Only when the battery appears (ACTION=="add"): the battery reports a "change" every few
+# seconds, and running the rule each time would start a shell for nothing.
 cat > "$RULE" <<'EOF'
-SUBSYSTEM=="power_supply", KERNEL=="BAT*", RUN+="/bin/sh -c 'for f in /sys%p/charge_control_start_threshold /sys%p/charge_control_end_threshold; do [ -e $f ] && chgrp wheel $f && chmod g+w $f; done'"
+SUBSYSTEM=="power_supply", KERNEL=="BAT*", ACTION=="add", RUN+="/bin/sh -c 'for f in /sys%p/charge_control_start_threshold /sys%p/charge_control_end_threshold; do [ -e $f ] && chgrp wheel $f && chmod g+w $f; done'"
 EOF
 udevadm control --reload
 modprobe -r cros_charge_control 2>/dev/null || true
 modprobe cros_charge_control
-udevadm trigger --action=change --subsystem-match=power_supply --settle
+udevadm trigger --action=add --subsystem-match=power_supply --settle
 
 if [ -e "$BAT/charge_control_end_threshold" ]; then
     echo "Done: the limit can now be set in the quick panel (Battery tab)."

@@ -6,6 +6,7 @@
 #
 # Needs: jq, socat.
 
+. "$(dirname "$(readlink -f "$0")")/../lib/i18n.sh"
 SOCK="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
 
 # Theme colors (written by theme.sh), read again each time
@@ -37,14 +38,17 @@ render() {
     done
     text="${text%$'\n'}"
 
-    jq -cn --arg text "$text" --arg tip "Espace $active" '{text: $text, tooltip: $tip}'
+    # written by bash itself: unlike jq, it reports when nobody reads anymore (Waybar stopped)
+    printf '%s\n' "$(jq -cn --arg text "$text" --arg tip "$(t "Workspace") $active" '{text: $text, tooltip: $tip}')"
 }
 
-render
+render || exit 0
 
-socat -U - "UNIX-CONNECT:$SOCK" | while read -r line; do
+# When Waybar stops, writing fails: stop too, socat included (otherwise both would stay forever)
+while read -r line; do
     case "$line" in
         workspace\>\>*|workspacev2\>\>*|openwindow\>\>*|closewindow\>\>*|movewindow\>\>*|focusedmon\>\>*)
-            render ;;
+            render || break ;;
     esac
-done
+done < <(exec socat -U - "UNIX-CONNECT:$SOCK")
+kill $! 2>/dev/null

@@ -16,3 +16,6 @@ cmatrix() {
 
 # Closed lid: suspend after 10 min on battery, or never (hypr/scripts/lid.sh). lidsleep = toggle
 alias lidsleep="$HOME/.config/hypr/scripts/lid.sh safety"
+
+# Rice health check: what should run, runs? ricecheck --fix restarts what is missing (hypr/scripts/doctor.sh)
+alias ricecheck="$HOME/.config/hypr/scripts/doctor.sh"

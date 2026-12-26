@@ -166,6 +166,17 @@ sudo bash ~/dotfiles/hypr/power/install.sh          # add "remove" at the end to
 
 ---
 
+## 🩺 Health check
+
+Something stopped working, or you just updated the system? In a terminal:
+
+```bash
+ricecheck          # what should run, runs? anything left over?
+ricecheck --fix    # also restarts what is missing and removes forgotten copies
+```
+
+It checks the Hyprland config, the bar, each background program, leftover copies and a few system settings (disk, charge limit, lid), and says what to do for each problem (`hypr/scripts/doctor.sh`).
+
 ## 🫧 The top bar
 
 Hidden by default, it takes **no space** on screen.
@@ -173,6 +184,7 @@ Hidden by default, it takes **no space** on screen.
 - **Switching workspace** shows the grid and the window name for a moment.
 - **Touching the top edge** with the mouse, or opening the launcher, shows the whole bar. It stays while the mouse is on it.
 - <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> keeps it shown.
+- **Event-driven**: while hidden, the bar uses no CPU. An invisible 1-pixel strip at the top (`hypr/scripts/top-edge.py`) reports the mouse, and Hyprland reports workspace changes and open panels; the cursor is only followed while the whole bar is shown.
 - **Only the islands catch the mouse**: a click in the gaps between them reaches the window below. Waybar's window is as wide as the screen, so a small GTK plugin (`waybar/islands.c`, compiled by `waybar-autohide.sh` when it changes) limits its clickable area to the islands.
 
 **Quick panel** (`hypr/quick/quick.py`): a click on sound, brightness, Wi-Fi, Bluetooth, the battery or the bell opens a panel in the theme colors, on the right tab. Clicking again, clicking outside or <kbd>Esc</kbd> closes it.
