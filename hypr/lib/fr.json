@@ -149,5 +149,8 @@
   "plug in now, the laptop will soon go to sleep": "branche le PC, il va bientôt se mettre en veille",
   "recent notifications": "notifications récentes",
   "right click: do not disturb": "clic droit : ne pas déranger",
-  "{time} left": "{time} restantes"
+  "{time} left": "{time} restantes",
+  "Lid": "Écran rabattu",
+  "Closed lid: never suspends": "Écran fermé : jamais de mise en veille",
+  "Closed lid: suspends after {n} min on battery": "Écran fermé : veille après {n} min sur batterie"
 }

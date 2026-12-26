@@ -13,3 +13,6 @@ cmatrix() {
 
 # SSH keys: the passphrase is asked once, then the agent keeps the key unlocked until logout
 [ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ] && export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+
+# Closed lid: suspend after 10 min on battery, or never (hypr/scripts/lid.sh). lidsleep = toggle
+alias lidsleep="$HOME/.config/hypr/scripts/lid.sh safety"

@@ -202,7 +202,7 @@ printf '[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\nHa
 sudo systemctl kill -s HUP systemd-logind
 ```
 
-The last line makes logind reread its settings (never `restart` it: that closes the session). To go back to suspending, delete that file and rerun the last line. ⚠️ A laptop that doesn't suspend keeps using its battery and warms up in a bag: suspend it (power menu) before packing it.
+The last line makes logind reread its settings (never `restart` it: that closes the session). To go back to suspending, delete that file and rerun the last line. **Safety net**: if the lid stays closed **10 minutes on battery**, the laptop suspends anyway (so it doesn't drain and warm up in a bag); on the charger it never does. Type `lidsleep` in a terminal to turn the safety net off / on (a notification says which). The delay is `SAFETY_MIN` at the top of `lid.sh`.
 
 "Full settings", at the bottom of the panel, opens the classic app; per-app volume is there (pavucontrol). Right-click on the icon: pavucontrol (sound), nm-connection-editor (Wi-Fi), on/off (Bluetooth); middle-click on Bluetooth: blueman.
 
