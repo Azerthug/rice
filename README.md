@@ -194,6 +194,16 @@ The **charge limit** needs a one-time step with sudo (Linux's charge driver refu
 
 On the **lock screen**, what is playing shows at the bottom (only while it plays).
 
+**Closing the lid** locks the session and turns the screen off, **without suspending**: music, downloads and SSH sessions keep going (`hypr/scripts/lid.sh`). Opening it brings back the lock screen. Linux suspends on lid close by default, so it needs a one-time step with sudo:
+
+```bash
+sudo mkdir -p /etc/systemd/logind.conf.d
+printf '[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\nHandleLidSwitchDocked=ignore\n' | sudo tee /etc/systemd/logind.conf.d/rice-lid.conf
+sudo systemctl kill -s HUP systemd-logind
+```
+
+The last line makes logind reread its settings (never `restart` it: that closes the session). To go back to suspending, delete that file and rerun the last line. ⚠️ A laptop that doesn't suspend keeps using its battery and warms up in a bag: suspend it (power menu) before packing it.
+
 "Full settings", at the bottom of the panel, opens the classic app; per-app volume is there (pavucontrol). Right-click on the icon: pavucontrol (sound), nm-connection-editor (Wi-Fi), on/off (Bluetooth); middle-click on Bluetooth: blueman.
 
 ### 🎵 The music player

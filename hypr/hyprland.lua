@@ -321,7 +321,10 @@ hl.window_rule({
     float = true,
 })
 
--- Lid: handled by logind (suspend by default) + hypridle (locks before sleeping).
+-- Lid: closing it locks and turns the screen off, without suspending (lid.sh).
+-- logind must ignore the lid for that, see the README, "Closing the lid".
+hl.bind("switch:on:Lid Switch",   hl.dsp.exec_cmd(scripts .. "/lid.sh close"), { locked = true })
+hl.bind("switch:off:Lid Switch",  hl.dsp.exec_cmd(scripts .. "/lid.sh open"),  { locked = true })
 
 -- ── Single window = edge to edge ───────────────
 -- Alone on its workspace, a window fills the whole screen (no gaps, no border,
