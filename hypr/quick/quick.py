@@ -446,7 +446,9 @@ class Bluetooth(Gtk.Box):
 
     def power(self, on):
         if not self.switch.busy:
-            run_then(["bluetoothctl", "power", "on" if on else "off"], lambda *_: self.refresh())
+            # blocked radio (airplane mode, sometimes after sleep): unblock it first, or "power on" fails
+            cmd = "rfkill unblock bluetooth; bluetoothctl power on" if on else "bluetoothctl power off"
+            run_then(["sh", "-c", cmd], lambda *_: self.refresh())
 
     def scan(self):
         if self.scanner:
