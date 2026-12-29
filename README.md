@@ -258,6 +258,7 @@ It turns on by itself when the screen is folded back, and off when it is unfolde
 | **Theme** | *Auto* (colors taken from the wallpaper) or *Bubblegum* (fixed palette) |
 
 To add a wallpaper, just drop the file in the right folder.
+
 ### The file manager
 
 Files (Nautilus) follows the theme: translucent, blurred background, pill-shaped sidebar, folders in the current color. The style lives in `gtk/style.css`; run `theme.sh apply` afterwards. A window that is already open keeps its old colors until it is reopened.
