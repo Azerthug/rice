@@ -51,6 +51,10 @@ grep -qs 'kitty/rice.bash' "$HOME/.bashrc" || \
     echo "[ -f \"$SRC/kitty/rice.bash\" ] && . \"$SRC/kitty/rice.bash\"   # rice functions" >> "$HOME/.bashrc"
 
 echo "→ Wallpaper folders, starting theme and language"
+# A wallpapers/ folder in the repo (kept privately) becomes ~/Pictures/Wallpapers, through a link
+if [ -d "$SRC/wallpapers" ] && [ ! -e "$HOME/Pictures/Wallpapers" ]; then
+    mkdir -p "$HOME/Pictures" && ln -s "$SRC/wallpapers" "$HOME/Pictures/Wallpapers"
+fi
 mkdir -p "$HOME/Pictures/Wallpapers/static" "$HOME/Pictures/Wallpapers/animated"
 # GTK3 apps (blueman, pavucontrol…) in dark mode, like the rest
 if ! grep -qs prefer-dark "$CFG/gtk-3.0/settings.ini"; then
