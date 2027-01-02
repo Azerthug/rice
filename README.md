@@ -235,7 +235,7 @@ It turns on by itself when the screen is folded back, and off when it is unfolde
 | Gesture | Action |
 |---|---|
 | Swipe from the **top** | Panel: volume, brightness, playback, Bluetooth, tools |
-| Swipe from the **bottom** | Leave fullscreen, otherwise open the apps |
+| Swipe from the **bottom** | Leave fullscreen, otherwise open the apps. To leave fullscreen it also reads the touchscreen directly, so it works even in stylus mode (needs `tactile-install.sh`, below) |
 | Swipe from the **left / right** | Switch workspace |
 
 - **One window at a time.** The bottom bar gives access to the apps, the windows, the workspaces and the keyboard.
@@ -378,6 +378,14 @@ bash ~/dotfiles/hypr/xbox/install.sh
 3. Plug in or pair a controller, then pick your console.
 
 For less latency: console on Ethernet, PC on 5 GHz Wi-Fi. `hypr/scripts/xbox.sh` works around the package's graphics drivers, which crash on this PC.
+
+### With a keyboard and mouse
+
+Only for games that accept them on Xbox. In *Settings → Input*, turn on **Enable Mouse & Keyboard** and turn off **Enable Keyboard to Gamepad**, then click on the video to capture the mouse (hold `Esc` to release it).
+
+- **Too fast or too slow?** Change `MOUSE_SPEED` at the top of `hypr/xbox/patch.py` (1 to 10), then restart Greenlight.
+- `xbox.sh` starts a patched copy of the app (`~/.local/share/rice/greenlight`), rebuilt after each update: slower mouse, and no top bar while the game holds the mouse. The installed app is not modified. If the patch no longer fits a new version, the original app starts instead.
+- Greenlight takes all the shortcuts while it holds the mouse, and keeps them afterwards. A window rule in `hypr/hyprland.lua` (`greenlight-keeps-shortcuts`) prevents that, so `SUPER` keeps working. The power button works whatever the app.
 
 ---
 

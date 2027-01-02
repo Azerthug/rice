@@ -268,7 +268,8 @@ function rice_power.press()
         p.presses = 0
     end, { timeout = DOUBLE, type = "oneshot" })
 end
-hl.bind("XF86PowerOff", function() rice_power.press() end, { locked = true })
+-- dont_inhibit: works even when an app (game, virtual machine) has asked for all the shortcuts
+hl.bind("XF86PowerOff", function() rice_power.press() end, { locked = true, dont_inhibit = true })
 
 -- ── Screenshots ────────────────────────────────
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd(scripts .. "/colorpick.sh"))     -- color picker
@@ -319,6 +320,12 @@ hl.window_rule({
     name = "float-nm-editor",
     match = { class = "^(nm-connection-editor)$" },
     float = true,
+})
+-- With the mouse captured, Greenlight takes every shortcut and never gives them back
+hl.window_rule({
+    name = "greenlight-keeps-shortcuts",
+    match = { class = "(?i).*greenlight.*" },
+    no_shortcuts_inhibit = true,
 })
 
 -- Lid: closing it locks and turns the screen off, without suspending (lid.sh).

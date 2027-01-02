@@ -31,6 +31,8 @@ RUN = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
 STYLUS, ROTATE_LOCK = RUN / "rice-stylus", RUN / "rotate.lock"
 QUICK = Path.home() / ".config/hypr/quick/quick.py"   # the bar's quick panel (Wi-Fi, Bluetooth…)
 EDGE = 12            # thickness of the gesture areas, at the top and bottom
+BOTTOM_START = 0.05  # raw swipe: starts in the bottom 5 % of the screen...
+SWIPE_UP = 0.08      # ...and goes up by at least 8 % of its height
 SWIPE = 45           # distance to travel to trigger a gesture
 
 
@@ -68,6 +70,19 @@ def leave_fullscreen():
     if full:
         dispatch('hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })')
     return bool(full)
+
+
+def swipe_from_bottom(u0, v0, u1, v1):
+    """raw touchscreen swipe (see tactile.py): from the bottom edge upwards, in fullscreen =
+    leave fullscreen. Works even when Hyprland doesn't pass the touch on (stylus mode…).
+    Outside fullscreen the bottom gesture strip already opens the apps."""
+    try:
+        screen = next(m for m in json.loads(read("hyprctl", "monitors", "-j")) if m["name"] == "eDP-1")
+    except (ValueError, StopIteration):
+        return
+    (_, y0), (_, y1) = (tactile.rotate(u, v, screen["transform"] % 4) for u, v in ((u0, v0), (u1, v1)))
+    if y0 >= 1 - BOTTOM_START and y0 - y1 >= SWIPE_UP:
+        GLib.idle_add(lambda: leave_fullscreen() and False)
 
 
 def toggle_stylus():
@@ -411,10 +426,16 @@ def main():
     panel = Panel()
     bar = Bar(panel)
     edges = [Edge(Layer.Edge.TOP, panel.show), Edge(Layer.Edge.BOTTOM, lambda: leave_fullscreen() or apps())]
+    # Swipe up from the bottom read straight from the touchscreen: leaves fullscreen for sure
+    path = tactile.find()
+    try:
+        swipes = tactile.Reader(path, lambda *_: None, swipe_from_bottom) if path else None
+    except OSError:                  # no access to the touchscreen (tactile-install.sh not run)
+        swipes = None
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 15, Gtk.main_quit)
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 10, lambda: panel.toggle() or True)   # SIGUSR1: panel
     Gtk.main()
-    del bar, edges
+    del bar, edges, swipes
 
 
 if __name__ == "__main__":

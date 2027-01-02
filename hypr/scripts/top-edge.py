@@ -4,13 +4,12 @@
 An invisible strip, EDGE pixels high, along the top of the screen. When the mouse touches it,
 prints "edge>>enter" on its output: the bar script reads it like a Hyprland event. That way
 nothing has to ask "where is the cursor?" over and over while the bar is hidden.
-In tablet mode the strip lets everything through (the tablet's own swipe-down area is there).
+In tablet mode the strip is gone (the tablet's own swipe-down area is there).
 """
 import os
 import sys
 from pathlib import Path
 
-import cairo
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
@@ -47,16 +46,17 @@ def main():
     w.connect("enter-notify-event", lambda *_: say("edge>>enter") or False)
 
     def follow_tablet(*_):
-        """tablet mode: empty input region (touches go to the tablet's swipe area)"""
-        gdk = w.get_window()
-        if gdk:
-            whole = cairo.Region(cairo.RectangleInt(0, 0, 100000, EDGE))
-            gdk.input_shape_combine_region(cairo.Region() if TABLET.exists() else whole, 0, 0)
+        """tablet mode: no strip at all (touches go to the tablet's swipe area); back to laptop
+        mode: shown again. Hiding the whole window is sturdier than emptying its input region,
+        which could stay empty after leaving tablet mode."""
+        if TABLET.exists():
+            w.hide()
+        elif not w.get_visible():
+            w.show_all()
 
-    w.connect("realize", follow_tablet)
     monitor = Gio.File.new_for_path(str(TABLET)).monitor_file(Gio.FileMonitorFlags.NONE, None)
     monitor.connect("changed", follow_tablet)                    # notified, not checked in a loop
-    w.show_all()
+    follow_tablet()
     Gtk.main()
 
 
