@@ -3,3 +3,6 @@
 *~
 *.swp
 __pycache__/
+
+# Claude Code working copies (worktrees) of other sessions
+.claude/
